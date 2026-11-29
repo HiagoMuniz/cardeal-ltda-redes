@@ -19,19 +19,26 @@ A captura DHCP solta e pede o IP de novo: rode-a no console da VM, não por SSH.
 | `http.pcapng` | `host 192.168.10.2 and tcp port 80` | `curl -sv http://www.cardeal.local/` | `tcp.flags.syn==1 or http` | Three-way handshake (SYN, SYN/ACK, ACK) e o `GET` | Qual URL foi acessada |
 | `email.pcapng` | `host 192.168.10.3` | `swaks` de `alice` para `bob` e leitura via IMAP com `nc` na 143 | `smtp or imap` | Diálogo SMTP e sessão IMAP em texto puro | Qual parte iniciou a comunicação |
 
-## Respostas esperadas (conferir na captura real)
-- **DHCP:** o esperado é a tabela abaixo; o Offer e o ACK podem ir em unicast ou broadcast.
+## Respostas
+Os números são os da coluna "No." do Wireshark. Prints em [`relatorio/img/`](../relatorio/img/).
 
-| Mensagem | Origem | Destino |
-|---|---|---|
-| Discover | 0.0.0.0 | 255.255.255.255 |
-| Offer | 192.168.10.1 | IP ofertado ou 255.255.255.255 |
-| Request | 0.0.0.0 | 255.255.255.255 |
-| ACK | 192.168.10.1 | IP do cliente ou 255.255.255.255 |
+**2a · DHCP** (`dhcp.pcapng`, filtro `dhcp`):
 
-- **DNS:** nome `www.cardeal.local`, tipo A; quem responde é 192.168.10.1 (o IP de origem da resposta), com o endereço 192.168.10.2.
-- **HTTP:** a URL é o `Host` mais o caminho, `http://www.cardeal.local/` (no Wireshark, campo "Full request URI").
-- **E-mail:** no TCP, quem inicia é o cliente (SYN para a porta 25). No SMTP, depois do handshake, quem fala primeiro é o servidor, com o banner `220`; o cliente responde com `EHLO`.
+| Nº | Mensagem | IP de origem | IP de destino |
+|---|---|---|---|
+| 1 | Release (fora do DORA: o cliente devolve o IP antigo) | 192.168.10.102 | 192.168.10.1 |
+| 2 | Discover | 0.0.0.0 | 255.255.255.255 |
+| 3 | Offer | 192.168.10.1 | 192.168.10.102 |
+| 4 | Request | 0.0.0.0 | 255.255.255.255 |
+| 5 | ACK | 192.168.10.1 | 192.168.10.102 |
+
+Discover e Request vão em broadcast porque o cliente ainda não tem IP nem sabe o do servidor. Offer e ACK vão em unicast porque o cliente deixou o *Broadcast flag* desligado. Os pacotes 2 a 5 têm o mesmo *Transaction ID* (`0xc91f2069`).
+
+**2d · E-mail** (`email.pcapng`, filtro `tcp.port==25`): no **TCP**, quem iniciou foi o **cliente** (pacote 3, `SYN` de 192.168.10.102 para a porta 25 de 192.168.10.3). No **SMTP**, quem fala primeiro é o **servidor** (pacote 6, `220 mail.cardeal.local ESMTP`); o cliente só fala no pacote 8 (`EHLO`).
+
+**DNS** (esperado, a conferir na captura): nome `www.cardeal.local`, tipo A; quem responde é 192.168.10.1, com o endereço 192.168.10.2.
+
+**HTTP** (esperado, a conferir na captura): a URL é o `Host` mais o caminho, `http://www.cardeal.local/` (no Wireshark, campo "Full request URI").
 
 ## Entrega
 Copiar os `.pcapng` para o PC host, salvar nesta pasta, abrir no Wireshark e tirar os prints para `relatorio/img/`.
