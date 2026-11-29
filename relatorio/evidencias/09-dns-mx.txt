@@ -1,0 +1,4 @@
+# 2026-11-27 21:06:36 · cliente · teste 9: dns-mx
+# esperado (regex): ^10 mail\.cardeal\.local\.$
+$ dig +short MX cardeal.local
+10 mail.cardeal.local.

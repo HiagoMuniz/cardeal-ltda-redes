@@ -1,0 +1,5 @@
+# 2026-11-27 21:06:31 · cliente · teste 2: gateway
+# esperado (regex): default via 192\.168\.10\.1
+$ ip route
+default via 192.168.10.1 dev enp0s3 
+192.168.10.0/24 dev enp0s3 proto kernel scope link src 192.168.10.102 

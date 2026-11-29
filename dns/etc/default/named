@@ -1,0 +1,9 @@
+# /etc/default/named — opções de inicialização do BIND9 (Debian 12)
+
+# Não mexer no /etc/resolv.conf da VM (não usamos o pacote resolvconf).
+RESOLVCONF=no
+
+# -u bind: o named larga o root e roda como o usuário "bind" (menos privilégio).
+# -4: só IPv4. A rede da Cardeal não tem IPv6, e sem isso o log enche de
+#     "network unreachable" tentando falar IPv6 com os servidores raiz.
+OPTIONS="-u bind -4"

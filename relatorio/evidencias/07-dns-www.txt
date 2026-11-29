@@ -1,0 +1,25 @@
+# 2026-11-27 21:06:36 · cliente · teste 7: dns-www
+# esperado (regex): www\.cardeal\.local\.[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A[[:space:]]+192\.168\.10\.2
+$ dig www.cardeal.local
+
+; <<>> DiG 9.18.49-1~deb12u3-Debian <<>> www.cardeal.local
+;; global options: +cmd
+;; Got answer:
+;; WARNING: .local is reserved for Multicast DNS
+;; You are currently testing what happens when an mDNS query is leaked to DNS
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 35931
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 494518f62964e424010000006b0a1b0cb2dc858b6c9691c6 (good)
+;; QUESTION SECTION:
+;www.cardeal.local.		IN	A
+
+;; ANSWER SECTION:
+www.cardeal.local.	604800	IN	A	192.168.10.2
+
+;; Query time: 0 msec
+;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)
+;; WHEN: Fri Nov 27 21:06:36 -03 2026
+;; MSG SIZE  rcvd: 90

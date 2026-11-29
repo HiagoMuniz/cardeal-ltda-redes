@@ -1,0 +1,13 @@
+// /etc/bind/named.conf.local — as zonas pelas quais este servidor é AUTORITATIVO.
+
+// Zona direta: nome -> IP (www.cardeal.local -> 192.168.10.2)
+zone "cardeal.local" {
+    type master;
+    file "/etc/bind/zones/db.cardeal.local";
+};
+
+// Zona reversa: IP -> nome. 192.168.10.x escrito ao contrário + in-addr.arpa.
+zone "10.168.192.in-addr.arpa" {
+    type master;
+    file "/etc/bind/zones/db.192.168.10";
+};

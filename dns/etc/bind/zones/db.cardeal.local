@@ -1,0 +1,23 @@
+; /etc/bind/zones/db.cardeal.local — zona direta da Cardeal
+; Valide com: named-checkzone cardeal.local /etc/bind/zones/db.cardeal.local
+; ATENÇÃO: a cada edição, incremente o serial (AAAAMMDDnn).
+
+$TTL 604800                      ; validade padrão dos registros em cache: 7 dias
+@   IN  SOA ns1.cardeal.local. admin.cardeal.local. (
+        2026112101  ; serial
+        604800      ; refresh: de quanto em quanto tempo um secundário confere o serial
+        86400       ; retry:   nova tentativa se o refresh falhar
+        2419200     ; expire:  secundário desiste da zona depois disso
+        604800 )    ; negative cache TTL: quanto tempo lembrar que um nome NÃO existe
+
+; "@" = o próprio domínio (cardeal.local.). Nomes sem ponto final ganham
+; ".cardeal.local." no fim; nomes com ponto final são completos.
+
+@         IN  NS   ns1.cardeal.local.        ; quem responde por esta zona
+@         IN  MX   10 mail.cardeal.local.    ; quem recebe e-mail de @cardeal.local (prioridade 10)
+
+ns1       IN  A    192.168.10.1
+gateway   IN  A    192.168.10.1
+www       IN  A    192.168.10.2
+arquivos  IN  A    192.168.10.2
+mail      IN  A    192.168.10.3

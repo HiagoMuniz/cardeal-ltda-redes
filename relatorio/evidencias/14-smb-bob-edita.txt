@@ -1,0 +1,5 @@
+# 2026-11-27 21:06:36 · cliente · teste 14: smb-bob-edita
+# esperado (regex): putting file
+$ smbclient //arquivos.cardeal.local/producao -U bob%cardeal123 -c 'get teste-20261127-210631.txt /tmp/teste-20261127-210631.txt; put /tmp/teste-20261127-210631.txt teste-20261127-210631.txt'
+getting file \teste-20261127-210631.txt of size 8 as /tmp/teste-20261127-210631.txt (7.8 KiloBytes/sec) (average 7.8 KiloBytes/sec)
+putting file /tmp/teste-20261127-210631.txt as \teste-20261127-210631.txt (7.8 kb/s) (average 7.8 kb/s)

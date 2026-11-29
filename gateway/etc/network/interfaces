@@ -1,0 +1,22 @@
+# /etc/network/interfaces — VM 1 (gw), gateway da Cardeal Ltda.
+# Lido pelo ifupdown no boot. Referência: man 5 interfaces
+
+source /etc/network/interfaces.d/*
+
+# Loopback (127.0.0.1): a máquina falando com ela mesma.
+auto lo
+iface lo inet loopback
+
+# WAN: Adaptador 1 do VirtualBox, modo NAT.
+# O próprio VirtualBox entrega o IP (normalmente 10.0.2.15) e a rota
+# padrão por DHCP. É por aqui que a Cardeal sai para a internet.
+auto enp0s3
+iface enp0s3 inet dhcp
+
+# LAN: Adaptador 2 do VirtualBox, Rede Interna "lan-cardeal".
+# IP fixo, porque este endereço é o gateway padrão e o DNS que o
+# DHCP anuncia para os clientes. Sem a linha "gateway": a rota padrão
+# desta VM é a da WAN, não a da LAN.
+auto enp0s8
+iface enp0s8 inet static
+    address 192.168.10.1/24

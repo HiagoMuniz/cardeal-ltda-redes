@@ -1,0 +1,6 @@
+# 2026-11-27 21:06:31 · cliente · teste 3: dns-recebido
+# esperado (regex): nameserver 192\.168\.10\.1
+$ cat /etc/resolv.conf
+domain cardeal.local
+search cardeal.local
+nameserver 192.168.10.1

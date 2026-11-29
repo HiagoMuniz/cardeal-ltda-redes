@@ -1,0 +1,4 @@
+# 2026-11-27 21:06:36 · cliente · teste 10: dns-reverso
+# esperado (regex): ^www\.cardeal\.local\.$
+$ dig +short -x 192.168.10.2
+www.cardeal.local.

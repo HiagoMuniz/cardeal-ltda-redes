@@ -1,0 +1,65 @@
+# Cardeal Ltda. — Infraestrutura de Rede
+
+Trabalho de Redes de Computadores (CC/EC, CDTec, UFPel) · **Inácio Teixeira** e **Hiago Muniz**
+
+Rede interna da empresa fictícia Cardeal Ltda. em 4 VMs Debian 12: DHCP, DNS, gateway com NAT e firewall, site, compartilhamento de arquivos e e-mail. Toda a configuração é feita por scripts versionados.
+
+## Arquitetura
+
+| VM | Hostname | Função | Software | IP |
+|---|---|---|---|---|
+| VM 1 | `gw` | Gateway/NAT + DNS + DHCP | iptables, BIND9, isc-dhcp-server | 192.168.10.1 (LAN) |
+| VM 2 | `srv-app` | Web + Arquivos | Apache2, Samba | 192.168.10.2 |
+| VM 3 | `srv-mail` | E-mail | Postfix, Dovecot | 192.168.10.3 |
+| VM 4 | `cliente` | Testes e captura | tshark, dig, curl, swaks, smbclient | DHCP .100–.200 |
+
+- Rede `192.168.10.0/24`, gateway e DNS `192.168.10.1`, domínio `cardeal.local`. O escopo DHCP (.100–.200) exclui os servidores.
+- Nomes: `ns1`/`gateway` → .1 · `www`/`arquivos` → .2 · `mail` → .3 (e registro MX do domínio).
+- VirtualBox: o `gw` tem o adaptador 1 em NAT (WAN, `enp0s3`) e o 2 na Rede Interna `lan-cardeal` (LAN, `enp0s8`). As outras VMs só têm a `lan-cardeal`.
+- Diagrama: [`topologia/`](topologia/).
+
+**Por que essa distribuição:** o `gw` concentra a infraestrutura base (endereço, nomes e saída), que precisa estar de pé antes de tudo. Web e arquivos são serviços leves do mesmo perfil. O e-mail fica isolado por ser o mais complexo. A VM 4 representa o funcionário e é o ponto de captura.
+
+## Protocolos
+
+| Serviço | Aplicação | Transporte |
+|---|---|---|
+| Atribuição de IP | DHCP | UDP 67/68 |
+| Resolução de nomes | DNS | UDP/TCP 53 |
+| Página web | HTTP | TCP 80 |
+| Arquivos | SMB | TCP 445 |
+| Envio de e-mail | SMTP | TCP 25 |
+| Leitura de e-mail | IMAP / POP3 | TCP 143 / 110 |
+
+Todos sobre IPv4; no enlace, Ethernet com ARP.
+
+## Estrutura
+
+| Pasta | Conteúdo | Roda em |
+|---|---|---|
+| [`gateway/`](gateway/README.md) | Interfaces, `ip_forward`, NAT e firewall (iptables) | `gw` |
+| [`dns/`](dns/README.md) | BIND9: zona `cardeal.local` e reversa | `gw` |
+| [`dhcp/`](dhcp/README.md) | ISC DHCP | `gw` |
+| [`web/`](web/README.md) | Apache e Samba | `srv-app` |
+| [`email/`](email/README.md) | Postfix e Dovecot | `srv-mail` |
+| [`wireshark/`](wireshark/README.md) | As 4 capturas `.pcapng` e o script de captura | `cliente` |
+| [`topologia/`](topologia/README.md) | Diagrama da rede | — |
+| [`relatorio/`](relatorio/README.md) | Relatório (LaTeX), testes e evidências | — |
+
+## Como usar
+
+Com as 4 VMs criadas no VirtualBox (configuração descrita no relatório), rodar cada script na VM correspondente, como root e de dentro da pasta, nesta ordem: `gateway` → `dns` → `dhcp` → `web` → `email`.
+```bash
+cd dns && sudo ./setup.sh
+```
+Os scripts são idempotentes: rodar de novo reaplica a mesma configuração. Depois, na VM 4: `cd relatorio && ./testar.sh`.
+
+## Decisões
+
+- Debian 12 netinst sem interface gráfica: pouca RAM, e as configurações usam o Dovecot 2.3 (o Debian 13 traz o 2.4, com sintaxe nova).
+- 4 VMs (o mínimo é 3): o cliente separado permite testar e capturar como um funcionário.
+- NAT do VirtualBox na WAN + MASQUERADE no `gw`: a LAN sai para a internet por um único IP. Rede Interna na LAN: isolada do PC e da rede de casa.
+- E-mail sem TLS e sem autenticação SMTP: laboratório isolado, e as capturas ficam legíveis em texto puro.
+- Usuários de teste `alice` e `bob` (e-mail e Samba), com a senha de laboratório `cardeal123` escrita nos scripts de propósito. Isso só é aceitável num laboratório isolado.
+
+As demais decisões e as dificuldades encontradas estão nas seções de justificativas e de dificuldades do relatório.

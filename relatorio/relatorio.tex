@@ -1,0 +1,422 @@
+% relatorio/relatorio.tex — Relatório final do projeto Cardeal Ltda.
+% Compilar (dentro de relatorio/):  latexmk -pdf relatorio.tex   (ou pdflatex 2x)
+%
+% Trechos em VERMELHO (\pendente{...}) dependem do laboratório: prints, saídas
+% reais dos testes, números de pacote das capturas e dificuldades encontradas.
+% Antes de entregar: buscar "\pendente" e não pode sobrar nenhum.
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\pendente}[1]{\textcolor{red}{\textbf{[PENDENTE:} #1\textbf{]}}}
+\newcommand{\repo}[1]{\texttt{#1}}
+\newcommand{\figura}[3]{% \figura{arquivo}{largura}{legenda}
+  \begin{figure}[H]\centering
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{0.8\textwidth}{\centering\pendente{imagem #1}}}}
+  \caption{#3}\end{figure}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+  frame=single, framerule=0.4pt, rulecolor=\color{gray!60},
+  breaklines=true, showstringspaces=false, aboveskip=6pt, belowskip=6pt,
+  commentstyle=\color{gray}, upquote=true
+}
+
+\title{\textbf{Universidade Federal de Pelotas (UFPel)}\\[2pt]
+  \large\textbf{Redes de Computadores -- Projeto de Infraestrutura da Cardeal Ltda.}\\
+  \large Relatório Final}
+\author{Inácio Teixeira e Hiago Muniz}
+\date{\pendente{data da entrega}}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\noindent\textbf{Repositório:} \url{https://github.com/HiagoMuniz/cardeal-ltda-redes} -- todos os scripts e arquivos de configuração citados neste relatório estão lá, organizados por serviço.
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introdução e escopo}
+
+A empresa hipotética \textbf{Cardeal Ltda.} precisa de uma rede local (LAN) para que seus funcionários possam trocar e-mails internos, acessar a página Web da empresa, acessar arquivos compartilhados de controle de produção e de projetos e navegar na internet.
+
+Este trabalho projetou e implementou essa infraestrutura em quatro máquinas virtuais (VMs) Debian 12 no Oracle VirtualBox, com os seguintes serviços:
+
+\begin{itemize}[nosep]
+  \item \textbf{Gateway com NAT e firewall} (iptables), definindo a interface WAN e a LAN;
+  \item \textbf{DNS} (BIND9) para o domínio \repo{cardeal.local}, com zona direta, reversa e registro MX;
+  \item \textbf{DHCP} (ISC DHCP) com faixa de \repo{192.168.10.100} a \repo{.200}, entregando máscara, gateway e DNS;
+  \item \textbf{Servidor Web} (Apache) acessível por \repo{www.cardeal.local};
+  \item \textbf{Compartilhamento de arquivos SMB} (Samba), como alternativa ao FTP;
+  \item \textbf{Correio eletrônico} com Postfix (SMTP) e Dovecot (IMAP/POP3), com endereços no formato \repo{usuario@cardeal.local}.
+\end{itemize}
+
+Toda configuração foi feita por \textbf{scripts idempotentes} (\repo{setup.sh} de cada pasta) e arquivos de configuração versionados com o mesmo caminho do sistema, o que permite reconstruir o ambiente do zero e atende ao item 4 da entrega. O funcionamento foi comprovado por um conjunto de testes automatizados e por capturas com o Wireshark.
+
+% =====================================================================
+\section{Infraestrutura e topologia}
+
+\figura{../topologia/topologia.png}{\textwidth}{Topologia da rede da Cardeal Ltda.}
+
+A rede usa quatro VMs, uma a mais que o mínimo pedido:
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\textbf{VM} & \textbf{Hostname} & \textbf{IP} & \textbf{Função e software} \\
+\midrule
+VM 1 & \repo{gw}       & 192.168.10.1 (LAN) & Gateway/NAT e firewall (iptables), DNS (BIND9), DHCP (isc-dhcp-server) \\
+VM 2 & \repo{srv-app}  & 192.168.10.2 & Web (Apache2) e arquivos (Samba) \\
+VM 3 & \repo{srv-mail} & 192.168.10.3 & E-mail: Postfix (SMTP) e Dovecot (IMAP/POP3) \\
+VM 4 & \repo{cliente}  & DHCP (.100--.200) & Estação do funcionário: testes e capturas \\
+\bottomrule
+\end{tabularx}
+\caption{Distribuição dos serviços nas VMs.}
+\end{table}
+
+\paragraph{Justificativa da distribuição.} Os serviços foram separados por função e criticidade:
+\begin{itemize}[nosep]
+  \item A \textbf{VM 1}, de borda, é a única com duas placas (WAN e LAN). Ela concentra DNS e DHCP porque são a infraestrutura básica: precisam estar no ar antes de qualquer outro serviço, e todas as estações dependem deles para ter IP e resolver nomes.
+  \item A \textbf{VM 2} reúne Web e arquivos, dois serviços de aplicação leves e do mesmo perfil.
+  \item A \textbf{VM 3} isola o e-mail, que é o serviço mais complexo de configurar e o mais sujeito a falhas. Assim, um problema nele não afeta os demais.
+  \item A \textbf{VM 4} representa o funcionário. Com o cliente separado dos servidores, os testes e as capturas são feitos exatamente como um usuário real os faria.
+\end{itemize}
+
+\paragraph{Caminho dos pacotes.} As VMs 2, 3 e 4 estão na mesma sub-rede: falam entre si diretamente pela Rede Interna do VirtualBox, que funciona como um switch, com a resolução de MAC feita por ARP. Só o tráfego destinado a fora de \repo{192.168.10.0/24} é entregue ao gateway (\repo{.1}), que o encaminha e aplica o NAT antes de enviá-lo pela WAN.
+
+% =====================================================================
+\section{Configuração das máquinas virtuais}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}l l l l L L@{}}
+\toprule
+\textbf{VM} & \textbf{SO} & \textbf{RAM} & \textbf{Disco} & \textbf{Adaptador 1} & \textbf{Adaptador 2} \\
+\midrule
+VM 1 \repo{gw}       & Debian 12 & 1 GB & 8 GB & NAT (WAN, \repo{enp0s3}) & Rede Interna \repo{lan-cardeal} (LAN, \repo{enp0s8}) \\
+VM 2 \repo{srv-app}  & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal} (\repo{enp0s3}) & -- \\
+VM 3 \repo{srv-mail} & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal} (\repo{enp0s3}) & -- \\
+VM 4 \repo{cliente}  & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal} (\repo{enp0s3}) & -- \\
+\bottomrule
+\end{tabularx}
+\caption{Configuração das VMs no VirtualBox (Debian 12 ``bookworm'', sem interface gráfica). \pendente{conferir RAM/disco reais}}
+\end{table}
+
+A VM base foi instalada a partir da imagem \emph{netinst} com o adaptador em NAT, para ter internet durante a instalação, só com ``servidor SSH'' e ``utilitários padrão''. Depois foi clonada três vezes, gerando novos endereços MAC. Em cada clone foram trocados o hostname, o \repo{machine-id} e as chaves SSH, para que as VMs não fossem idênticas na rede. Só então os adaptadores foram trocados para a Rede Interna \repo{lan-cardeal}, cujo nome precisa ser idêntico nas quatro VMs.
+\figura{img/vbox-rede-gw.png}{0.7\textwidth}{Adaptadores de rede da VM 1 no VirtualBox.}
+
+% =====================================================================
+\section{Endereçamento IP}
+
+A LAN usa o bloco privado \textbf{192.168.10.0/24} (máscara \repo{255.255.255.0}), com gateway padrão e DNS em \repo{192.168.10.1} e domínio \repo{cardeal.local}.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Máquina} & \textbf{Endereço} & \textbf{Tipo} & \textbf{Nomes DNS} \\
+\midrule
+VM 1 \repo{gw}       & 192.168.10.1 & estático & \repo{ns1}, \repo{gateway.cardeal.local} \\
+VM 2 \repo{srv-app}  & 192.168.10.2 & estático & \repo{www}, \repo{arquivos.cardeal.local} \\
+VM 3 \repo{srv-mail} & 192.168.10.3 & estático & \repo{mail.cardeal.local} (+ MX) \\
+VM 4 e estações      & 192.168.10.100 a .200 & dinâmico (DHCP) & -- \\
+\bottomrule
+\end{tabular}
+\caption{Plano de endereçamento.}
+\end{table}
+
+\paragraph{Por que a faixa do DHCP exclui os servidores.} Os servidores têm IP fixo porque são referenciados pelo DNS, pelo gateway padrão das estações e pelos próprios clientes. Se o DHCP pudesse entregar, por exemplo, o \repo{.2} a uma estação, haveria \textbf{conflito de IP} com o servidor Web, e as duas máquinas disputariam o mesmo endereço na rede. Por isso a faixa dinâmica começa em \repo{.100}, deixando de \repo{.1} a \repo{.99} reservados para servidores e equipamentos com IP fixo.
+
+A WAN da VM 1 recebe um IP por DHCP do próprio NAT do VirtualBox (rede \repo{10.0.2.0/24}).
+
+% =====================================================================
+\section{Serviços configurados}
+
+Cada serviço tem uma pasta no repositório com os arquivos de configuração, um \repo{setup.sh} idempotente que instala, copia, \textbf{valida} e reinicia o serviço, e um \repo{README.md} explicando cada diretiva. A seguir, os trechos principais.
+
+\subsection{Gateway, NAT e firewall (VM 1, pasta \repo{gateway/})}
+O roteamento é ligado por \repo{net.ipv4.ip\_forward = 1} (\repo{/etc/sysctl.d/99-forward.conf}). As regras ficam em \repo{/etc/iptables/rules.v4}, aplicadas com \repo{iptables-restore} e persistidas no boot pelo \repo{netfilter-persistent}:
+\begin{lstlisting}
+*nat
+-A POSTROUTING -s 192.168.10.0/24 -o enp0s3 -j MASQUERADE
+COMMIT
+*filter
+:FORWARD DROP [0:0]
+-A FORWARD -i enp0s8 -o enp0s3 -j ACCEPT
+-A FORWARD -i enp0s3 -o enp0s8 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+COMMIT
+\end{lstlisting}
+O \textbf{MASQUERADE} troca o IP de origem privado pelo IP da WAN, e o \emph{conntrack} desfaz a troca nas respostas. A política \textbf{DROP} no FORWARD faz do gateway um firewall com estado: a LAN sai livremente, mas de fora só entram respostas a conexões iniciadas de dentro.
+
+\subsection{DNS (VM 1, pasta \repo{dns/})}
+O BIND9 escuta só em \repo{127.0.0.1} e \repo{192.168.10.1}, responde só à LAN, é \textbf{autoritativo} para \repo{cardeal.local} e para a reversa, e \textbf{recursivo} para o resto, via \emph{forwarders}. Trecho da zona direta (\repo{db.cardeal.local}):
+\begin{lstlisting}
+@         IN  NS   ns1.cardeal.local.
+@         IN  MX   10 mail.cardeal.local.
+ns1       IN  A    192.168.10.1
+www       IN  A    192.168.10.2
+arquivos  IN  A    192.168.10.2
+mail      IN  A    192.168.10.3
+\end{lstlisting}
+A zona reversa \repo{10.168.192.in-addr.arpa} tem os registros PTR de \repo{.1}, \repo{.2} e \repo{.3}. O \repo{setup.sh} valida tudo com \repo{named-checkconf} e \repo{named-checkzone} antes de reiniciar.
+
+\subsection{DHCP (VM 1, pasta \repo{dhcp/})}
+Atende só na interface LAN (\repo{INTERFACESv4="enp0s8"}). Trecho do \repo{dhcpd.conf}:
+\begin{lstlisting}
+authoritative;
+default-lease-time 600;
+option domain-name "cardeal.local";
+option domain-name-servers 192.168.10.1;
+subnet 192.168.10.0 netmask 255.255.255.0 {
+    range 192.168.10.100 192.168.10.200;
+    option routers 192.168.10.1;
+    option subnet-mask 255.255.255.0;
+}
+\end{lstlisting}
+
+\subsection{Web (VM 2, pasta \repo{web/})}
+O Apache serve a página institucional por um \emph{VirtualHost} baseado em nome. O site padrão do Debian foi desativado:
+\begin{lstlisting}
+<VirtualHost *:80>
+    ServerName www.cardeal.local
+    DocumentRoot /var/www/cardeal
+    CustomLog ${APACHE_LOG_DIR}/cardeal-access.log combined
+</VirtualHost>
+\end{lstlisting}
+
+\subsection{Arquivos SMB (VM 2, pasta \repo{web/})}
+O Samba compartilha \repo{/srv/samba/producao} só para o grupo Linux \repo{cardeal} (usuários \repo{alice} e \repo{bob}), sem acesso anônimo e só pela TCP 445:
+\begin{lstlisting}
+[global]
+   security = user
+   map to guest = never
+   restrict anonymous = 2
+   hosts allow = 127. 192.168.10.
+   disable netbios = yes
+   smb ports = 445
+[producao]
+   path = /srv/samba/producao
+   valid users = @cardeal
+   read only = no
+   create mask = 0660
+   directory mask = 2770
+\end{lstlisting}
+A pasta tem permissão \repo{2770}, cujo bit \textbf{setgid} faz todo arquivo criado nela herdar o grupo \repo{cardeal}, para que um funcionário consiga editar o que o outro criou. Cada usuário existe no Linux (dono dos arquivos) e no banco de senhas do Samba (\repo{smbpasswd}).
+
+\subsection{E-mail (VM 3, pasta \repo{email/})}
+O \textbf{Postfix} é configurado por \repo{postconf -e}:
+\begin{lstlisting}
+myhostname = mail.cardeal.local
+mydomain = cardeal.local
+mydestination = $myhostname, $mydomain, localhost.$mydomain, localhost
+mynetworks = 127.0.0.0/8, 192.168.10.0/24
+home_mailbox = Maildir/
+smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination
+\end{lstlisting}
+O \textbf{Dovecot} lê a mesma caixa (\repo{/etc/dovecot/local.conf}):
+\begin{lstlisting}
+protocols = imap pop3
+mail_location = maildir:~/Maildir
+ssl = no
+disable_plaintext_auth = no
+\end{lstlisting}
+O \repo{home\_mailbox} do Postfix e o \repo{mail\_location} do Dovecot apontam para o mesmo \repo{\textasciitilde/Maildir}: é o ponto de encontro entre quem entrega e quem lê.
+
+% =====================================================================
+\section{Protocolos da camada de aplicação até a camada de rede}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Serviço} & \textbf{Aplicação} & \textbf{Transporte} & \textbf{Rede} \\
+\midrule
+Atribuição de IP      & DHCP        & UDP 67 (servidor) / 68 (cliente) & IP \\
+Resolução de nomes    & DNS         & UDP 53 (TCP 53 em respostas grandes) & IP \\
+Página Web            & HTTP        & TCP 80  & IP \\
+Arquivos              & SMB2/3      & TCP 445 & IP \\
+Envio de e-mail       & SMTP        & TCP 25  & IP \\
+Leitura de e-mail     & IMAP / POP3 & TCP 143 / 110 & IP \\
+Saída para a internet & (qualquer)  & TCP/UDP, portas traduzidas pelo NAT & IP + NAT \\
+\bottomrule
+\end{tabular}
+\caption{Pilha de protocolos de cada serviço. Na camada de enlace, todos usam Ethernet, com ARP para resolver IP em MAC dentro da LAN.}
+\end{table}
+
+\paragraph{Exemplo: o cliente recebendo um IP (DHCP, UDP e IP).} Quando a VM 4 liga, ela ainda não tem endereço. O cliente DHCP monta uma mensagem \emph{Discover} (camada de aplicação) e a entrega ao \textbf{UDP}, da porta 68 para a porta 67. É UDP porque não há como abrir uma conexão TCP sem ter IP. O datagrama vai num pacote \textbf{IP} com origem \repo{0.0.0.0} (``ainda não tenho endereço'') e destino \repo{255.255.255.255} (``todos da rede local''), que na camada de enlace vira um quadro Ethernet para o MAC \repo{ff:ff:ff:ff:ff:ff}. O servidor responde com o \emph{Offer}, o cliente pede o endereço com o \emph{Request}, e o servidor confirma com o \emph{ACK}, entregando IP, máscara, gateway e DNS. Esse é o processo DORA.
+
+\paragraph{Os demais serviços,} na ordem em que aparecem num acesso real. Para abrir \repo{http://www.cardeal.local}, a VM 4 primeiro consulta o \textbf{DNS} (UDP 53) e obtém \repo{192.168.10.2}. Em seguida usa o \textbf{ARP} para descobrir o MAC da VM 2, abre uma conexão \textbf{TCP} com o handshake de três vias (SYN, SYN/ACK, ACK) na porta 80 e envia o \textbf{HTTP} \repo{GET}. SMB, SMTP, IMAP e POP3 seguem o mesmo padrão, sobre TCP. Para destinos fora da LAN, o pacote IP é entregue ao gateway, que aplica o NAT.
+
+% =====================================================================
+\section{Testes realizados}
+
+Os testes foram automatizados no script \repo{relatorio/testar.sh}, executado na VM 4 como um funcionário. Para cada teste, ele salva em \repo{relatorio/evidencias/} o comando, a data e a saída completa, e compara a saída com o resultado esperado. Antes, as quatro VMs foram reiniciadas, para comprovar que todos os serviços sobem sozinhos no boot.
+
+\pendente{substituir pela tabela do \repo{evidencias/RESUMO.md} gerado no laboratório oficial}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}l X X l@{}}
+\toprule
+\textbf{Teste} & \textbf{Comando (VM 4)} & \textbf{Esperado} & \textbf{Resultado} \\
+\midrule
+IP via DHCP        & \repo{ip -br a}                         & IP entre .100 e .200 & \pendente{} \\
+Gateway e DNS      & \repo{ip route}; \repo{resolv.conf}     & via .1; nameserver .1 & \pendente{} \\
+Internet           & \repo{ping 8.8.8.8}; \repo{curl https://...} & resposta & \pendente{} \\
+DNS direto         & \repo{dig www.cardeal.local}            & 192.168.10.2 & \pendente{} \\
+DNS e-mail         & \repo{dig mail...}; \repo{dig MX cardeal.local} & .3; \repo{10 mail.cardeal.local.} & \pendente{} \\
+DNS reverso        & \repo{dig -x 192.168.10.2}              & \repo{www.cardeal.local.} & \pendente{} \\
+Web                & \repo{curl -v http://www.cardeal.local/} & HTTP 200 + HTML & \pendente{} \\
+SMB                & \repo{smbclient ... -U alice}; bob edita & acesso; edição; anônimo negado & \pendente{} \\
+SMTP               & \repo{swaks --to bob@cardeal.local ...} & \repo{250 2.0.0 Ok: queued} & \pendente{} \\
+IMAP / POP3        & sessão \repo{nc} nas portas 143 / 110   & mensagem lida & \pendente{} \\
+\bottomrule
+\end{tabularx}
+\caption{Checklist de testes.}
+\end{table}
+
+% =====================================================================
+\section{Capturas realizadas com o Wireshark}
+
+As capturas foram feitas na VM 4 com o \repo{tshark}, pelo script \repo{wireshark/capturar.sh}. Para cada cenário, o script liga a captura com um filtro, dispara o gatilho e para a captura. Os arquivos estão em \repo{wireshark/} e foram abertos no Wireshark do computador hospedeiro.
+
+\figura{img/cap-dhcp.png}{\textwidth}{\repo{dhcp.pcapng}: as quatro mensagens do DORA (filtro \repo{dhcp}).}
+\figura{img/cap-dns.png}{\textwidth}{\repo{dns.pcapng}: consulta e resposta de \repo{www.cardeal.local} (filtro \repo{dns}).}
+\figura{img/cap-http.png}{\textwidth}{\repo{http.pcapng}: handshake TCP e o GET (filtro \repo{tcp.port == 80}).}
+\figura{img/cap-email.png}{\textwidth}{\repo{email.pcapng}: diálogo SMTP e leitura via IMAP (filtro \repo{smtp or imap}).}
+
+% =====================================================================
+\section{Análise e explicação das capturas}
+
+\pendente{conferir cada valor abaixo na captura real e preencher os números dos pacotes}
+
+\subsection{DHCP (item 2a)}
+O cliente ainda não tem endereço, então a troca começa por broadcast:
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Pacote} & \textbf{Mensagem} & \textbf{IP de origem} & \textbf{IP de destino} \\
+\midrule
+\pendente{nº} & Discover & 0.0.0.0 & 255.255.255.255 \\
+\pendente{nº} & Offer    & 192.168.10.1 & \pendente{IP ofertado ou broadcast} \\
+\pendente{nº} & Request  & 0.0.0.0 & 255.255.255.255 \\
+\pendente{nº} & ACK      & 192.168.10.1 & \pendente{IP concedido ou broadcast} \\
+\bottomrule
+\end{tabular}
+\caption{Endereços de cada mensagem do DORA.}
+\end{table}
+O \emph{Discover} e o \emph{Request} saem de \repo{0.0.0.0} porque o cliente ainda não tem IP, e vão para \repo{255.255.255.255} porque ele não sabe quem é o servidor. O \emph{Request} também vai em broadcast para avisar a eventuais outros servidores que a oferta deles não foi aceita. As quatro mensagens compartilham o mesmo \emph{Transaction ID}, e as opções entregues aparecem no ACK: 1 (máscara), 3 (roteador), 6 (DNS), 15 (domínio) e 51 (tempo de concessão).
+
+\subsection{DNS (item 2b)}
+\begin{itemize}[nosep]
+  \item \textbf{Nome da consulta:} \repo{www.cardeal.local}, tipo A, no pacote \pendente{nº}.
+  \item \textbf{Servidor que respondeu:} \repo{192.168.10.1}, o BIND da VM 1 (IP de origem da resposta, pacote \pendente{nº}), com a resposta \repo{192.168.10.2}. A resposta tem a flag \emph{Authoritative} ligada, porque o servidor é o dono da zona.
+\end{itemize}
+
+\subsection{HTTP (item 2c)}
+\begin{itemize}[nosep]
+  \item \textbf{Handshake TCP:} SYN (VM 4 → VM 2, porta 80, pacote \pendente{nº}), SYN/ACK (pacote \pendente{nº}) e ACK (pacote \pendente{nº}).
+  \item \textbf{GET:} \repo{GET / HTTP/1.1}, com o cabeçalho \repo{Host: www.cardeal.local} (pacote \pendente{nº}), respondido com \repo{HTTP/1.1 200 OK} (pacote \pendente{nº}).
+  \item \textbf{URL da página:} \repo{http://www.cardeal.local/}, formada pelo cabeçalho \repo{Host} mais o caminho \repo{/} (campo \emph{Full request URI} do Wireshark).
+\end{itemize}
+
+\subsection{E-mail (item 2d)}
+A pergunta sobre quem inicia a comunicação tem dois níveis:
+\begin{itemize}[nosep]
+  \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote \pendente{nº}).
+  \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote \pendente{nº}). Só então o cliente responde com \repo{EHLO} e segue com \repo{MAIL FROM}, \repo{RCPT TO}, \repo{DATA} e \repo{QUIT}, recebendo \repo{250 2.0.0 Ok: queued}.
+\end{itemize}
+Na leitura via IMAP (porta 143) o padrão se repete: o cliente abre a conexão TCP, o servidor envia a saudação \repo{* OK}, e os comandos do cliente levam tags (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}). Como não usamos TLS, toda a conversa, inclusive a senha, aparece em texto puro na captura.
+
+% =====================================================================
+\section{Justificativas das decisões}
+
+\begin{itemize}
+  \item \textbf{Debian 12 sem interface gráfica:} consome pouca memória, o que permite quatro VMs num computador comum. A versão 12 foi escolhida também porque o Debian 13 traz o Dovecot 2.4, com sintaxe de configuração diferente da documentada para este trabalho.
+  \item \textbf{Quatro VMs:} o cliente separado permite testar e capturar exatamente como um funcionário.
+  \item \textbf{NAT do VirtualBox na WAN e Rede Interna na LAN:} a LAN fica isolada da rede de casa, e a saída para a internet passa obrigatoriamente pelo nosso gateway.
+  \item \textbf{MASQUERADE em vez de SNAT:} o IP da WAN vem do DHCP do VirtualBox e pode mudar.
+  \item \textbf{FORWARD com política DROP:} transforma o gateway num firewall com estado, em que ninguém de fora inicia conexão com a LAN.
+  \item \textbf{Regras em \repo{rules.v4} aplicadas com \repo{iptables-restore}:} substituem a tabela inteira, o que torna o script idempotente, ao contrário de uma sequência de \repo{iptables -A}.
+  \item \textbf{DNS só na LAN, com \emph{forwarders}:} um resolvedor recursivo aberto na WAN poderia ser usado em ataques de amplificação. Os \emph{forwarders} simplificam a resolução externa.
+  \item \textbf{DHCP \repo{authoritative} e com lease curto (600 s):} o gateway é o único servidor da LAN e recusa na hora pedidos de IPs de outras redes. O lease curto permite observar a renovação.
+  \item \textbf{Faixa .100--.200:} exclui os IPs fixos dos servidores (seção 4).
+  \item \textbf{Apache com o site padrão desativado e \repo{Options -Indexes}:} o acesso por IP também mostra a página da Cardeal, e pastas sem índice não viram listagem de arquivos.
+  \item \textbf{Samba só SMB moderno (TCP 445), sem NetBIOS e sem anônimo:} o NetBIOS é legado e encheria as capturas de broadcast. O acesso exige usuário e senha do grupo \repo{cardeal}.
+  \item \textbf{E-mail sem TLS e sem autenticação SMTP:} o laboratório é isolado, e as capturas ficam legíveis. O relay é permitido só a partir da LAN (\repo{mynetworks}), o que impede um \emph{open relay}. Numa empresa real seriam usados STARTTLS/IMAPS e SMTP autenticado. Essa é uma limitação consciente do escopo.
+  \item \textbf{Senha de laboratório nos scripts} (\repo{cardeal123}): simplifica a reconstrução do ambiente isolado. Em produção, as senhas não ficariam versionadas.
+  \item \textbf{Configuração como código:} cada serviço tem arquivos versionados e um \repo{setup.sh} idempotente que valida a configuração (\repo{named-checkconf}, \repo{dhcpd -t}, \repo{apache2ctl configtest}, \repo{testparm}, \repo{postfix check}, \repo{doveconf}) antes de reiniciar o serviço.
+  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, por \emph{pull requests} no GitHub. O revisor reexecutou os scripts no próprio laboratório.
+\end{itemize}
+
+% =====================================================================
+\section{Dificuldades encontradas e soluções}
+
+\pendente{preencher com a seção ``Dificuldades e soluções'' das anotações do projeto, registrada durante a montagem do laboratório}
+
+Alguns cuidados foram tomados de antemão, a partir da documentação dos serviços:
+\begin{itemize}[nosep]
+  \item O pacote \repo{isc-dhcp-server} tenta iniciar o serviço na instalação, ainda com a configuração vazia, e falha. O script impede esse início (\repo{policy-rc.d}) e só sobe o serviço depois de copiar e validar a configuração.
+  \item As instalações do Postfix, do Samba e do \repo{iptables-persistent} fazem perguntas interativas. As respostas foram pré-definidas com \repo{debconf-set-selections}, para os scripts rodarem sem intervenção.
+  \item Scripts editados no Windows quebram no Linux por causa do fim de linha CRLF. O repositório força LF com o \repo{.gitattributes}.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusão}
+
+\pendente{revisar depois dos testes}
+
+A infraestrutura proposta para a Cardeal Ltda. foi implementada em quatro VMs, com todos os serviços pedidos: gateway com NAT e firewall, DNS, DHCP, Web, compartilhamento SMB e e-mail. Os testes executados a partir da estação do funcionário e as capturas do Wireshark comprovaram o funcionamento de cada serviço e permitiram observar na prática os protocolos de cada camada: o DORA do DHCP sobre UDP, a consulta e a resposta DNS, o handshake TCP seguido do GET do HTTP e o diálogo do SMTP iniciado pelo servidor. A configuração inteira está versionada em scripts idempotentes, o que permite reconstruir o ambiente do zero.
+
+% =====================================================================
+\section{Anexos}
+
+\subsection{Estrutura do repositório}
+\begin{lstlisting}
+cardeal-ltda-redes/
+  gateway/     etc/network/interfaces, etc/sysctl.d/99-forward.conf,
+               etc/iptables/rules.v4, setup.sh
+  dns/         etc/default/named, etc/bind/named.conf.{options,local},
+               etc/bind/zones/db.{cardeal.local,192.168.10}, setup.sh
+  dhcp/        etc/default/isc-dhcp-server, etc/dhcp/dhcpd.conf, setup.sh
+  web/         etc/apache2/..., var/www/cardeal/index.html, etc/samba/smb.conf,
+               setup-apache.sh, setup-samba.sh, setup.sh
+  email/       etc/dovecot/local.conf, setup-postfix.sh, setup-dovecot.sh, setup.sh
+  topologia/   topologia.png
+  wireshark/   dhcp.pcapng, dns.pcapng, http.pcapng, email.pcapng, capturar.sh
+  relatorio/   relatorio.tex/.pdf, testar.sh, evidencias/, img/
+\end{lstlisting}
+
+\subsection{Scripts de configuração}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Script} & \textbf{Roda em} & \textbf{O que faz} \\
+\midrule
+\repo{gateway/setup.sh}       & VM 1 & interfaces WAN/LAN, \repo{ip\_forward}, NAT e firewall persistentes \\
+\repo{dns/setup.sh}           & VM 1 & BIND9, zonas direta e reversa, validação \\
+\repo{dhcp/setup.sh}          & VM 1 & ISC DHCP na LAN, faixa .100--.200 \\
+\repo{web/setup-apache.sh}    & VM 2 & Apache, VirtualHost \repo{www.cardeal.local} e página \\
+\repo{web/setup-samba.sh}     & VM 2 & Samba, grupo, usuários, pasta \repo{producao} \\
+\repo{email/setup-postfix.sh} & VM 3 & Postfix, usuários, entrega em Maildir \\
+\repo{email/setup-dovecot.sh} & VM 3 & Dovecot IMAP/POP3 \\
+\repo{relatorio/testar.sh}    & VM 4 & checklist de testes com evidências \\
+\repo{wireshark/capturar.sh}  & VM 4 & as quatro capturas \\
+\bottomrule
+\end{tabularx}
+\caption{Scripts entregues (os \repo{setup.sh} de \repo{web/} e \repo{email/} só chamam os da tabela).}
+\end{table}
+
+\end{document}

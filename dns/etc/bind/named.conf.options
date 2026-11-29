@@ -1,0 +1,31 @@
+// /etc/bind/named.conf.options — comportamento geral do BIND9 da Cardeal (VM 1 gw)
+// Valide com: named-checkconf
+
+// Quem pode usar a recursão (consultar nomes de fora, como google.com).
+acl cardeal { 127.0.0.0/8; 192.168.10.0/24; };
+
+options {
+    // Pasta de trabalho do named (cache, arquivos temporários).
+    directory "/var/cache/bind";
+
+    // Em quais IPs do gw o DNS escuta (UDP e TCP 53): loopback e LAN.
+    // NÃO escuta na WAN (enp0s3): ninguém de fora usa o nosso DNS.
+    listen-on { 127.0.0.1; 192.168.10.1; };
+    listen-on-v6 { none; };
+
+    // Quem pode perguntar qualquer coisa / quem pode pedir recursão.
+    allow-query { cardeal; };
+    recursion yes;
+    allow-recursion { cardeal; };
+
+    // Nomes que não são nossos: em vez de percorrer a árvore a partir dos
+    // servidores raiz, repassa a consulta para estes resolvedores públicos.
+    forwarders { 8.8.8.8; 1.1.1.1; };
+    forward only;
+
+    // Ninguém copia as nossas zonas (não há DNS secundário).
+    allow-transfer { none; };
+
+    // Valida as assinaturas DNSSEC das respostas de fora.
+    dnssec-validation auto;
+};

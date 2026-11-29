@@ -1,0 +1,40 @@
+# /etc/iptables/rules.v4 — firewall e NAT do gateway da Cardeal.
+# Formato do iptables-save. Carregado no boot pelo netfilter-persistent
+# e aplicado pelo setup.sh com iptables-restore, que SUBSTITUI as tabelas
+# inteiras. Por isso aplicar duas vezes nunca duplica regras.
+#
+# Cada bloco "*tabela" ... "COMMIT" é uma tabela.
+# ":CADEIA POLÍTICA [pacotes:bytes]" define a política padrão da cadeia.
+
+# ---------------------------------------------------------------------
+# Tabela NAT: altera endereços dos pacotes.
+# ---------------------------------------------------------------------
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+# Pacote da rede interna saindo pela WAN: troca o IP de origem
+# (192.168.10.x) pelo IP da WAN. MASQUERADE usa o IP que a enp0s3 tiver
+# no momento, ideal para WAN por DHCP. A tabela de conexões (conntrack)
+# lembra a troca e desfaz na resposta.
+-A POSTROUTING -s 192.168.10.0/24 -o enp0s3 -j MASQUERADE
+COMMIT
+
+# ---------------------------------------------------------------------
+# Tabela FILTER: decide o que passa.
+# ---------------------------------------------------------------------
+*filter
+# INPUT: tráfego PARA o próprio gw (DNS, DHCP, SSH). Liberado.
+:INPUT ACCEPT [0:0]
+# FORWARD: tráfego que ATRAVESSA o gw de uma placa para a outra.
+# Política DROP: só passa o que as regras abaixo liberarem.
+:FORWARD DROP [0:0]
+# OUTPUT: tráfego gerado pelo próprio gw. Liberado.
+:OUTPUT ACCEPT [0:0]
+# LAN -> internet: qualquer conexão iniciada de dentro pode sair.
+-A FORWARD -i enp0s8 -o enp0s3 -j ACCEPT
+# Internet -> LAN: só respostas de conexões que a LAN abriu.
+# Ninguém de fora consegue iniciar conexão com as máquinas internas.
+-A FORWARD -i enp0s3 -o enp0s8 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+COMMIT

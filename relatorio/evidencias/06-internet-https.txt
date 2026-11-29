@@ -1,0 +1,15 @@
+# 2026-11-27 21:06:36 · cliente · teste 6: internet-https
+# esperado (regex): HTTP/[0-9.]+ [23][0-9][0-9]
+$ curl -sI --max-time 10 https://example.com
+HTTP/2 200 
+date: Sat, 28 Nov 2026 00:06:36 GMT
+content-type: text/html; charset=utf-8
+server: cloudflare
+last-modified: Thu, 26 Nov 2026 17:29:13 GMT
+allow: GET, HEAD
+accept-ranges: bytes
+age: 5
+cf-cache-status: HIT
+cf-ray: a61520ab5e3c4a97-GRU
+alt-svc: h3=":443"; ma=86400
+

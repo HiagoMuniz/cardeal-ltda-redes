@@ -1,0 +1,4 @@
+# 2026-11-27 21:06:36 · cliente · teste 11: dns-externo
+# esperado (regex): ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$
+$ dig +short google.com
+142.250.219.238

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.pcapng binary
+*.png binary
+*.pdf binary

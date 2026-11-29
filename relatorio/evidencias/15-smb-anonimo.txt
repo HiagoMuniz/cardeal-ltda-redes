@@ -1,0 +1,5 @@
+# 2026-11-27 21:06:36 · cliente · teste 15: smb-anonimo
+# esperado (regex): NT_STATUS_(ACCESS_DENIED|LOGON_FAILURE)
+$ smbclient -N //arquivos.cardeal.local/producao -c ls
+Anonymous login successful
+tree connect failed: NT_STATUS_ACCESS_DENIED

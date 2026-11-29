@@ -1,0 +1,8 @@
+# /etc/default/isc-dhcp-server — lido pelo serviço isc-dhcp-server ao iniciar.
+#
+# Em quais interfaces o dhcpd atende. SÓ a LAN (enp0s8): se atendesse na WAN
+# (enp0s3), o gw passaria a oferecer IPs para a rede NAT do VirtualBox.
+INTERFACESv4="enp0s8"
+
+# Não usamos DHCPv6. Vazio = o serviço não sobe a parte IPv6.
+INTERFACESv6=""

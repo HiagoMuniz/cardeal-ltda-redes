@@ -1,0 +1,38 @@
+# 2026-11-27 21:06:36 · cliente · teste 16: smtp
+# esperado (regex): 250 2\.0\.0 Ok: queued
+$ swaks --to bob@cardeal.local --from alice@cardeal.local --server mail.cardeal.local --header 'Subject: teste-20261127-210631' --body 'Teste automatico do checklist da Cardeal.'
+=== Trying mail.cardeal.local:25...
+=== Connected to mail.cardeal.local.
+<-  220 mail.cardeal.local ESMTP
+ -> EHLO cliente.cardeal.local
+<-  250-mail.cardeal.local
+<-  250-PIPELINING
+<-  250-SIZE 10240000
+<-  250-VRFY
+<-  250-ETRN
+<-  250-ENHANCEDSTATUSCODES
+<-  250-8BITMIME
+<-  250-DSN
+<-  250-SMTPUTF8
+<-  250 CHUNKING
+ -> MAIL FROM:<alice@cardeal.local>
+<-  250 2.1.0 Ok
+ -> RCPT TO:<bob@cardeal.local>
+<-  250 2.1.5 Ok
+ -> DATA
+<-  354 End data with <CR><LF>.<CR><LF>
+ -> Date: Fri, 27 Nov 2026 21:06:36 -0300
+ -> To: bob@cardeal.local
+ -> From: alice@cardeal.local
+ -> Subject: teste-20261127-210631
+ -> Message-Id: <20261127210636.001187@cliente.cardeal.local>
+ -> X-Mailer: swaks v20201014.0 jetmore.org/john/code/swaks/
+ -> 
+ -> Teste automatico do checklist da Cardeal.
+ -> 
+ -> 
+ -> .
+<-  250 2.0.0 Ok: queued as 93F9189
+ -> QUIT
+<-  221 2.0.0 Bye
+=== Connection closed with remote host.
