@@ -16,7 +16,7 @@ O BIND9 da VM 1 é autoritativo para `cardeal.local` (nome → IP) e para a reve
 ## Como rodar
 
 ```bash
-cd dns && sudo ./setup.sh
+cd dns && sudo bash setup.sh
 ```
 Nomes de fora (`google.com`) dependem do `gateway/` aplicado. Nas VMs 2 e 3, o `/etc/resolv.conf` deve ter `nameserver 192.168.10.1`; a VM 4 recebe isso pelo DHCP. O script é idempotente.
 

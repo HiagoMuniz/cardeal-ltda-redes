@@ -14,7 +14,7 @@ A VM 1 é a porta de saída da Cardeal: encaminha pacotes entre a LAN (`enp0s8`,
 ## Como rodar
 
 ```bash
-cd gateway && sudo ./setup.sh
+cd gateway && sudo bash setup.sh
 ```
 É o primeiro serviço da VM 1 (DNS e DHCP dependem do IP fixo da LAN). O script é idempotente.
 

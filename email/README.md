@@ -17,8 +17,8 @@ O Postfix não tem arquivo versionado: o `postconf -e` reescreve cada parâmetro
 
 ## Como rodar
 ```bash
-cd email && sudo ./setup.sh            # Postfix e Dovecot
-cd email && sudo ./setup-dovecot.sh    # ou só um deles
+cd email && sudo bash setup.sh            # rede, Postfix e Dovecot
+cd email && sudo bash setup-dovecot.sh    # ou só uma das partes
 ```
 
 ## Como testar

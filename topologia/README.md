@@ -14,4 +14,4 @@ O diagrama da rede da Cardeal, usado no relatório. Arquitetura em texto: ver o 
 1. A VM 1 (`gw`) é a única com duas placas: WAN pelo NAT do VirtualBox e LAN `lan-cardeal` com IP fixo 192.168.10.1. Ela faz NAT e firewall e concentra DNS e DHCP.
 2. Na LAN ficam os servidores de IP fixo: VM 2 com site (HTTP 80) e arquivos (SMB 445), VM 3 com e-mail (SMTP 25 para enviar, IMAP 143 e POP3 110 para ler).
 3. A VM 4 é o funcionário: pega IP por DHCP, usa todos os serviços e é onde o tráfego é capturado.
-4. Entrega direta × indireta: VM 4 → `www.cardeal.local` está na mesma /24, resolve o MAC por ARP e vai direto (o gw só respondeu o DNS); VM 4 → internet sai pelo gateway padrão .1, que aplica o NAT. Quem decide é a máscara.
+4. Entrega direta × indireta: VM 4 → `www.cardeal.local` está na mesma /24, resolve o MAC por ARP e vai direto (o gw só respondeu à consulta DNS); VM 4 → internet sai pelo gateway padrão .1, que aplica o NAT. Quem decide é a máscara.

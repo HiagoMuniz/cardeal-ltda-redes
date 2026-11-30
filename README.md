@@ -50,9 +50,15 @@ Todos sobre IPv4; no enlace, Ethernet com ARP.
 
 Com as 4 VMs criadas no VirtualBox (configuração descrita no relatório), rodar cada script na VM correspondente, como root e de dentro da pasta, nesta ordem: `gateway` → `dns` → `dhcp` → `web` → `email`.
 ```bash
-cd dns && sudo ./setup.sh
+cd dns && sudo bash setup.sh
 ```
-Os scripts são idempotentes: rodar de novo reaplica a mesma configuração. Depois, na VM 4: `cd relatorio && ./testar.sh`.
+Com `bash` na frente, o script roda mesmo que a cópia tenha perdido a permissão de execução. Os scripts são idempotentes: rodar de novo reaplica a mesma configuração.
+
+Na VM 4, instalar as ferramentas de teste e captura e rodar o checklist:
+```bash
+sudo apt install dnsutils curl swaks smbclient netcat-openbsd tshark traceroute
+cd relatorio && bash testar.sh
+```
 
 ## Decisões
 

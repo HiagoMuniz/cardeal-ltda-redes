@@ -18,8 +18,8 @@ Dois serviços de aplicação no mesmo servidor: o Apache publica a página inst
 
 ## Como rodar
 ```bash
-cd web && sudo ./setup.sh          # os dois serviços
-cd web && sudo ./setup-samba.sh    # ou só um deles
+cd web && sudo bash setup.sh          # rede, Apache e Samba
+cd web && sudo bash setup-samba.sh    # ou só uma das partes
 ```
 
 ## Como testar

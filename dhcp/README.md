@@ -13,7 +13,7 @@ Entrega automaticamente às estações dos funcionários (VM 4) o IP, a máscara
 ## Como rodar
 
 ```bash
-cd dhcp && sudo ./setup.sh
+cd dhcp && sudo bash setup.sh
 ```
 Rodar depois do `gateway/` (a `enp0s8` precisa estar com 192.168.10.1/24, senão o script para) e do `dns/`. O script é idempotente.
 
@@ -30,7 +30,7 @@ Rodar depois do `gateway/` (a `enp0s8` precisa estar com 192.168.10.1/24, senão
 
 ## Pontos-chave
 
-- **DORA:** Discover → Offer → Request → ACK, sobre UDP (servidor 67, cliente 68). O cliente começa com origem `0.0.0.0` e destino `255.255.255.255`, porque ainda não tem IP nem sabe quem é o servidor; por isso o DHCP não atravessa roteadores.
+- **DORA:** Discover → Offer → Request → ACK, sobre UDP (servidor 67, cliente 68). O cliente começa com origem `0.0.0.0` e destino `255.255.255.255`, porque ainda não tem IP nem sabe quem é o servidor; por isso o DHCP não atravessa roteadores sem um agente de *relay*.
 - **Escopo:** `range 192.168.10.100 192.168.10.200` dentro do `subnet 192.168.10.0 netmask 255.255.255.0`; deixa .1–.99 para os servidores, evitando conflito de IP. O dhcpd só atende numa interface cujo IP esteja numa `subnet` declarada.
 - **Opções entregues:** `option routers 192.168.10.1` (gateway), `option domain-name-servers 192.168.10.1` (DNS), `option domain-name "cardeal.local"` (vira `search cardeal.local` no `resolv.conf`).
 - **Lease:** `default-lease-time 600` / `max-lease-time 7200`; o IP é emprestado e o cliente renova na metade (T1 = 300 s).
