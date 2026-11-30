@@ -34,11 +34,11 @@ Os números são os da coluna "No." do Wireshark. Prints em [`relatorio/img/`](.
 
 Discover e Request vão em broadcast porque o cliente ainda não tem IP nem sabe o do servidor. Offer e ACK vão em unicast porque o cliente deixou o *Broadcast flag* desligado. Os pacotes 2 a 5 têm o mesmo *Transaction ID* (`0xc91f2069`).
 
-**2d · E-mail** (`email.pcapng`, filtro `tcp.port==25`): no **TCP**, quem iniciou foi o **cliente** (pacote 3, `SYN` de 192.168.10.102 para a porta 25 de 192.168.10.3). No **SMTP**, quem fala primeiro é o **servidor** (pacote 6, `220 mail.cardeal.local ESMTP`); o cliente só fala no pacote 8 (`EHLO`).
+**2d · E-mail** (`email.pcapng`, filtro `tcp.port==25`): no **TCP**, quem iniciou foi o **cliente** (pacote 1, `SYN` de 192.168.10.102 para a porta 25 de 192.168.10.3). No **SMTP**, quem fala primeiro é o **servidor** (pacote 4, `220 mail.cardeal.local ESMTP`); o cliente só fala no pacote 6 (`EHLO`). Na leitura por IMAP, o padrão se repete: saudação `* OK` do servidor no pacote 25, `a1 LOGIN` do cliente no 27, e o `FETCH` traz no pacote 31 a mensagem enviada no 15.
 
-**DNS** (esperado, a conferir na captura): nome `www.cardeal.local`, tipo A; quem responde é 192.168.10.1, com o endereço 192.168.10.2.
+**2b · DNS** (`dns.pcapng`, filtro `dns`): a consulta é `www.cardeal.local`, tipo A (pacote 1); quem responde é 192.168.10.1, o BIND do gw (pacote 2), com o endereço 192.168.10.2 e a flag `aa` (resposta autoritativa).
 
-**HTTP** (esperado, a conferir na captura): a URL é o `Host` mais o caminho, `http://www.cardeal.local/` (no Wireshark, campo "Full request URI").
+**2c · HTTP** (`http.pcapng`, filtro `tcp.port == 80`): handshake nos pacotes 1 a 3 (SYN, SYN/ACK, ACK), `GET / HTTP/1.1` com `Host: www.cardeal.local` no 4 e `200 OK` no 6. A URL é o `Host` mais o caminho, `http://www.cardeal.local/` (no Wireshark, campo "Full request URI").
 
 ## Entrega
 Copiar os `.pcapng` para o PC host, salvar nesta pasta, abrir no Wireshark e tirar os prints para `relatorio/img/`.
