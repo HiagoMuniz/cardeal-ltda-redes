@@ -268,7 +268,7 @@ Saída para a internet & (qualquer)  & TCP/UDP, portas traduzidas pelo NAT & IP 
 
 Os testes foram automatizados no script \repo{relatorio/testar.sh}, executado na VM 4 como um funcionário. Para cada teste, ele salva em \repo{relatorio/evidencias/} o comando, a data e a saída completa, e compara a saída com o resultado esperado. Antes, as quatro VMs foram reiniciadas, para comprovar que todos os serviços sobem sozinhos no boot.
 
-No laboratório oficial, os 18 testes passaram (18/18) em 27/11/2026, e de novo depois de desligar e ligar as quatro VMs. A tabela abaixo agrupa os 18 testes do script; a saída de cada um está em \repo{relatorio/evidencias/}, com o resumo em \repo{evidencias/RESUMO.md}.
+No laboratório oficial, os 18 testes passaram (18/18) em 27/11/2026, de novo depois de desligar e ligar as quatro VMs, e outra vez em 30/11/2026, data das evidências entregues. A tabela abaixo agrupa os 18 testes do script; a saída de cada um está em \repo{relatorio/evidencias/}, com o resumo em \repo{evidencias/RESUMO.md}.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}l X X l@{}}
@@ -337,12 +337,12 @@ O \emph{Discover} e o \emph{Request} saem de \repo{0.0.0.0} porque o cliente ain
 \end{itemize}
 
 \subsection{E-mail (item 2d)}
-Antes do TCP, os pacotes 1 e 2 são o ARP: a VM 4 descobre o MAC da VM 3. A pergunta sobre quem inicia a comunicação tem dois níveis:
+A pergunta sobre quem inicia a comunicação tem dois níveis:
 \begin{itemize}[nosep]
-  \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote 3), seguido do SYN/ACK (4) e do ACK (5).
-  \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote 6). Só então o cliente responde com \repo{EHLO} (pacote 8) e segue com \repo{MAIL FROM} (11), \repo{RCPT TO} (13), \repo{DATA} (15) e a mensagem (17), recebendo \repo{250 2.0.0 Ok: queued} (18), e encerra com \repo{QUIT} (19).
+  \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote 1), seguido do SYN/ACK (2) e do ACK (3).
+  \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote 4). Só então o cliente responde com \repo{EHLO} (pacote 6) e segue com \repo{MAIL FROM} (9), \repo{RCPT TO} (11), \repo{DATA} (13) e a mensagem (15), recebendo \repo{250 2.0.0 Ok: queued} (16), e encerra com \repo{QUIT} (17).
 \end{itemize}
-Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) também começa com o cliente abrindo a conexão TCP (pacotes 24 a 26). Os comandos levam etiquetas (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}), e o servidor responde com a mesma etiqueta (\repo{a1 OK}, pacote 33). Como não usamos TLS, o login aparece com a senha em texto puro (pacote 27). Nesta captura, o script de teste enviou os comandos sem esperar a saudação \repo{* OK} do Dovecot (pacotes 29 e 31), que mesmo assim respondeu na ordem; o script foi depois ajustado para esperar a saudação.
+Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) segue o mesmo padrão: o cliente abre a conexão TCP (pacotes 22 a 24), o servidor fala primeiro com a saudação \repo{* OK} do Dovecot (pacote 25), e só então o cliente envia \repo{a1 LOGIN} (pacote 27). Os comandos levam etiquetas (\repo{a1}, \repo{a2}, \repo{a3}), e o servidor responde com a mesma etiqueta (\repo{a1 OK}, pacote 29). O \repo{FETCH} traz, no pacote 31, a mesma mensagem enviada no pacote 15 (mesmo \emph{Message-Id}). Como não usamos TLS, o login aparece com a senha em texto puro (pacote 27).
 
 % =====================================================================
 \section{Justificativas das decisões}
@@ -362,7 +362,7 @@ Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) também começa
   \item \textbf{E-mail sem TLS e sem autenticação SMTP:} o laboratório é isolado, e as capturas ficam legíveis. O relay é permitido só a partir da LAN (\repo{mynetworks}), o que impede um \emph{open relay}. Numa empresa real seriam usados STARTTLS/IMAPS e SMTP autenticado. Essa é uma limitação consciente do escopo.
   \item \textbf{Senha de laboratório nos scripts} (\repo{cardeal123}): simplifica a reconstrução do ambiente isolado. Em produção, as senhas não ficariam versionadas.
   \item \textbf{Configuração como código:} cada serviço tem arquivos versionados e um \repo{setup.sh} idempotente que valida a configuração (\repo{named-checkconf}, \repo{dhcpd -t}, \repo{apache2ctl configtest}, \repo{testparm}, \repo{postfix check}, \repo{doveconf}) antes de reiniciar o serviço.
-  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, por \emph{pull requests} no GitHub. O revisor reexecutou os scripts no próprio laboratório.
+  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, com revisão de código no GitHub. O revisor reexecutou os scripts no próprio laboratório.
 \end{itemize}
 
 % =====================================================================
