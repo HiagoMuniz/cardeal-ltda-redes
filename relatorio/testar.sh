@@ -38,7 +38,10 @@ t() {
     status="❌ FALHOU"; falhas=$((falhas + 1))
   fi
   printf '%-3s %-28s %s\n' "$n" "$nome" "$status"
-  resumo+="| $n | $nome | \`${cmd//|/\\|}\` | $status |\n"
+  # O printf '%b' do RESUMO.md interpreta barras: dobra as do comando (ex.: \r\n do IMAP)
+  # para a tabela não quebrar de linha no meio.
+  local c=${cmd//\\/\\\\}
+  resumo+="| $n | $nome | \`${c//|/\\|}\` | $status |\n"
 }
 
 echo "==> Checklist de testes da Cardeal ($(hostname), $(date '+%d/%m/%Y %H:%M'))"
