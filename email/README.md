@@ -25,7 +25,7 @@ cd email && sudo ./setup-dovecot.sh    # ou só um deles
 | VM 3 | `doveadm auth test bob cardeal123` | `passdb: bob auth succeeded` |
 | VM 4 | `swaks --to bob@cardeal.local --from alice@cardeal.local --server mail.cardeal.local` | `250 2.0.0 Ok: queued` |
 | VM 3 | `ls /home/bob/Maildir/new/` | um arquivo por mensagem recebida |
-| VM 3 | `journalctl -u postfix \| grep status=` | `to=<bob@cardeal.local>, relay=local, ... status=sent (delivered to maildir)` |
+| VM 3 | `journalctl -u postfix@- \| grep status=` | `to=<bob@cardeal.local>, relay=local, ... status=sent (delivered to maildir)` |
 | VM 4 | `nc mail.cardeal.local 143`, depois `a1 LOGIN bob cardeal123`, `a2 SELECT INBOX`, `a3 FETCH 1 BODY[]`, `a4 LOGOUT` | `a1 OK Logged in`, `* 1 EXISTS`, a mensagem inteira |
 | VM 4 | `nc mail.cardeal.local 110`, depois `USER bob`, `PASS cardeal123`, `LIST`, `RETR 1`, `QUIT` | `+OK` em cada passo e a mensagem |
 
