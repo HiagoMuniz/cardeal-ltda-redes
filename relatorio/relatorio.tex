@@ -40,7 +40,7 @@
   \large\textbf{Redes de Computadores -- Projeto de Infraestrutura da Cardeal Ltda.}\\
   \large Relatório Final}
 \author{Inácio Teixeira e Hiago Muniz}
-\date{\pendente{data da entrega}}
+\date{30 de novembro de 2026}
 
 \begin{document}
 \sloppy
@@ -119,7 +119,7 @@ VM 4 \repo{cliente}  & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal}
 
 A VM base foi instalada a partir da imagem \emph{netinst} com o adaptador em NAT, para ter internet durante a instalação, só com ``servidor SSH'' e ``utilitários padrão''. Depois foi clonada três vezes, gerando novos endereços MAC. Em cada clone foram trocados o hostname, o \repo{machine-id} e as chaves SSH, para que as VMs não fossem idênticas na rede. Só então os adaptadores foram trocados para a Rede Interna \repo{lan-cardeal}, cujo nome precisa ser idêntico nas quatro VMs. No laboratório oficial, esses passos foram automatizados por um script que usa a instalação desassistida do próprio VirtualBox, para que a montagem fosse reproduzível.
 
-\figura{img/vbox-rede-gw.png}{0.7\textwidth}{Adaptadores de rede da VM 1 no VirtualBox.}
+\IfFileExists{img/vbox-rede-gw.png}{\figura{img/vbox-rede-gw.png}{0.7\textwidth}{Adaptadores de rede da VM 1 no VirtualBox.}}{}
 
 % =====================================================================
 \section{Endereçamento IP}
@@ -342,7 +342,7 @@ Antes do TCP, os pacotes 1 e 2 são o ARP: a VM 4 descobre o MAC da VM 3. A perg
   \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote 3), seguido do SYN/ACK (4) e do ACK (5).
   \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote 6). Só então o cliente responde com \repo{EHLO} (pacote 8) e segue com \repo{MAIL FROM} (11), \repo{RCPT TO} (13), \repo{DATA} (15) e a mensagem (17), recebendo \repo{250 2.0.0 Ok: queued} (18), e encerra com \repo{QUIT} (19).
 \end{itemize}
-Na leitura via IMAP (porta 143) o padrão se repete: o cliente abre a conexão TCP, o servidor envia a saudação \repo{* OK}, e os comandos do cliente levam tags (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}). Como não usamos TLS, toda a conversa, inclusive a senha, aparece em texto puro na captura. \pendente{conferir este parágrafo e os números da 2d na captura de e-mail nova, gerada depois do ajuste do IMAP no capturar.sh}
+Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) também começa com o cliente abrindo a conexão TCP (pacotes 24 a 26). Os comandos levam etiquetas (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}), e o servidor responde com a mesma etiqueta (\repo{a1 OK}, pacote 33). Como não usamos TLS, o login aparece com a senha em texto puro (pacote 27). Nesta captura, o script de teste enviou os comandos sem esperar a saudação \repo{* OK} do Dovecot (pacotes 29 e 31), que mesmo assim respondeu na ordem; o script foi depois ajustado para esperar a saudação.
 
 % =====================================================================
 \section{Justificativas das decisões}
