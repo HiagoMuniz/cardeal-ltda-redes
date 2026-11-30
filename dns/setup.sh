@@ -40,4 +40,4 @@ for q in "www.cardeal.local" "mail.cardeal.local" "MX cardeal.local" "-x 192.168
   printf '%-22s → %s\n' "$q" "$(dig @127.0.0.1 $q +short | head -1)"
 done
 echo
-echo "Pronto. Nas VMs 2/3: nameserver 192.168.10.1 no /etc/resolv.conf."
+echo "Pronto. As VMs 2 e 3 usam este DNS pelo setup-rede.sh; a VM 4 recebe pelo DHCP."
