@@ -57,8 +57,10 @@ g_email() {
   swaks --to bob@cardeal.local --from alice@cardeal.local --server mail.cardeal.local \
         --header "Subject: Captura Wireshark" --body "Mensagem da alice para o bob."
   sleep 2
+  # "sleep 1": espera o banner do Dovecot antes dos comandos (o servidor fala primeiro).
+  # "FETCH *": lê a mensagem mais recente, a que o swaks acabou de enviar.
   # "sleep 2": mantém a entrada do nc aberta até o Dovecot responder (ver testar.sh)
-  { printf 'a1 LOGIN bob %s\r\na2 SELECT INBOX\r\na3 FETCH 1 BODY[]\r\na4 LOGOUT\r\n' "$SENHA"; sleep 2; } \
+  { sleep 1; printf 'a1 LOGIN bob %s\r\na2 SELECT INBOX\r\na3 FETCH * BODY[]\r\na4 LOGOUT\r\n' "$SENHA"; sleep 2; } \
     | nc -q 1 mail.cardeal.local 143
 }
 
