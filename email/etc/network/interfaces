@@ -1,0 +1,17 @@
+# /etc/network/interfaces — VM 3 (srv-mail) da Cardeal Ltda.
+# Lido pelo ifupdown no boot. Referência: man 5 interfaces
+
+source /etc/network/interfaces.d/*
+
+# Loopback (127.0.0.1): a máquina falando com ela mesma.
+auto lo
+iface lo inet loopback
+
+# Única placa: Rede Interna "lan-cardeal" do VirtualBox.
+# IP FIXO, e não DHCP: o DNS aponta mail.cardeal.local (e o MX do domínio)
+# para 192.168.10.3. Se o IP mudasse, os nomes apontariam para o lugar errado.
+# A rota padrão é o gw (.1), que faz o NAT para a internet.
+auto enp0s3
+iface enp0s3 inet static
+    address 192.168.10.3/24
+    gateway 192.168.10.1

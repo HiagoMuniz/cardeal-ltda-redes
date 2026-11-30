@@ -5,10 +5,13 @@ E-mail entre funcionários (`usuario@cardeal.local`). O Postfix recebe e entrega
 ## Arquivos
 | Arquivo | Destino na VM | Função |
 |---|---|---|
+| [`etc/network/interfaces`](etc/network/interfaces) | `/etc/network/interfaces` | IP fixo `192.168.10.3/24`, gateway `192.168.10.1` |
+| [`etc/resolv.conf`](etc/resolv.conf) | `/etc/resolv.conf` | DNS `192.168.10.1` e `search cardeal.local` |
+| [`setup-rede.sh`](setup-rede.sh) | — | Copia os dois arquivos e, se a placa ainda não tem o IP fixo, troca (`ifdown`/`ifup`). Rodar no console se a VM estiver com IP do DHCP |
 | [`setup-postfix.sh`](setup-postfix.sh) | `/etc/postfix/main.cf` (via `postconf -e`) | Pré-responde o debconf ("Internet Site", `cardeal.local`), instala o Postfix, garante `alice`/`bob` com home, aplica os parâmetros, `postfix check`, reinicia |
 | [`etc/dovecot/local.conf`](etc/dovecot/local.conf) | `/etc/dovecot/local.conf` | `protocols = imap pop3`, `mail_location = maildir:~/Maildir`, `ssl = no`, `disable_plaintext_auth = no` |
 | [`setup-dovecot.sh`](setup-dovecot.sh) | — | Instala `dovecot-imapd` e `dovecot-pop3d`, garante os usuários (`chpasswd`), copia o `local.conf`, valida com `doveconf -n`, reinicia, `doveadm auth test` |
-| [`setup.sh`](setup.sh) | — | Chama `setup-postfix.sh` e depois `setup-dovecot.sh` |
+| [`setup.sh`](setup.sh) | — | Chama `setup-rede.sh`, `setup-postfix.sh` e `setup-dovecot.sh`, nessa ordem |
 
 O Postfix não tem arquivo versionado: o `postconf -e` reescreve cada parâmetro no `main.cf` do pacote, o que já é idempotente.
 

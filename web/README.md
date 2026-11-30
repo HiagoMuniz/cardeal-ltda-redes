@@ -5,13 +5,16 @@ Dois serviços de aplicação no mesmo servidor: o Apache publica a página inst
 ## Arquivos
 | Arquivo | Destino na VM | Função |
 |---|---|---|
+| [`etc/network/interfaces`](etc/network/interfaces) | `/etc/network/interfaces` | IP fixo `192.168.10.2/24`, gateway `192.168.10.1` |
+| [`etc/resolv.conf`](etc/resolv.conf) | `/etc/resolv.conf` | DNS `192.168.10.1` e `search cardeal.local` |
+| [`setup-rede.sh`](setup-rede.sh) | — | Copia os dois arquivos e, se a placa ainda não tem o IP fixo, troca (`ifdown`/`ifup`). Rodar no console se a VM estiver com IP do DHCP |
 | [`var/www/cardeal/index.html`](var/www/cardeal/index.html) | `/var/www/cardeal/index.html` | A página da Cardeal (CSS embutido) |
 | [`etc/apache2/sites-available/cardeal.conf`](etc/apache2/sites-available/cardeal.conf) | `/etc/apache2/sites-available/` | VirtualHost `www.cardeal.local` na porta 80, `DocumentRoot /var/www/cardeal`, `Options -Indexes`, logs `cardeal-*.log` |
 | [`etc/apache2/conf-available/servername.conf`](etc/apache2/conf-available/servername.conf) | `/etc/apache2/conf-available/` | `ServerName` global (silencia o aviso do `configtest`) |
 | [`etc/samba/smb.conf`](etc/samba/smb.conf) | `/etc/samba/smb.conf` | Config completa: `[global]` (só TCP 445, sem NetBIOS, sem anônimo, `hosts allow` da LAN) + `[producao]` |
 | [`setup-apache.sh`](setup-apache.sh) | — | Instala o Apache, copia página e configs, `a2ensite cardeal`, `a2dissite 000-default`, `configtest`, reload |
 | [`setup-samba.sh`](setup-samba.sh) | — | Instala o Samba, cria grupo `cardeal`, usuários `alice`/`bob` (`smbpasswd -s -a`), pasta `/srv/samba/producao` (`2770`), `testparm`, reinicia o `smbd` |
-| [`setup.sh`](setup.sh) | — | Chama `setup-apache.sh` e depois `setup-samba.sh` |
+| [`setup.sh`](setup.sh) | — | Chama `setup-rede.sh`, `setup-apache.sh` e `setup-samba.sh`, nessa ordem |
 
 ## Como rodar
 ```bash
