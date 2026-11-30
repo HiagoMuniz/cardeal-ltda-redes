@@ -1,11 +1,11 @@
-# 2026-11-27 21:06:35 · cliente · teste 5: internet-ping
+# 2026-11-30 14:04:17 · cliente · teste 5: internet-ping
 # esperado (regex):  0% packet loss
 $ ping -c3 -W2 8.8.8.8
 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.
-64 bytes from 8.8.8.8: icmp_seq=1 ttl=112 time=25.1 ms
-64 bytes from 8.8.8.8: icmp_seq=2 ttl=112 time=24.8 ms
-64 bytes from 8.8.8.8: icmp_seq=3 ttl=112 time=25.5 ms
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=112 time=25.4 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=112 time=25.3 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=112 time=24.9 ms
 
 --- 8.8.8.8 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2004ms
-rtt min/avg/max/mdev = 24.809/25.138/25.527/0.296 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2002ms
+rtt min/avg/max/mdev = 24.881/25.172/25.363/0.209 ms

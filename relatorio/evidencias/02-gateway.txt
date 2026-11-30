@@ -1,4 +1,4 @@
-# 2026-11-27 21:06:31 · cliente · teste 2: gateway
+# 2026-11-30 14:04:12 · cliente · teste 2: gateway
 # esperado (regex): default via 192\.168\.10\.1
 $ ip route
 default via 192.168.10.1 dev enp0s3 

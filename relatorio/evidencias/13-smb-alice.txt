@@ -1,10 +1,12 @@
-# 2026-11-27 21:06:36 · cliente · teste 13: smb-alice
+# 2026-11-30 14:04:17 · cliente · teste 13: smb-alice
 # esperado (regex): blocks of size
-$ smbclient //arquivos.cardeal.local/producao -U alice%cardeal123 -c 'put /etc/hostname teste-20261127-210631.txt; ls'
-putting file /etc/hostname as \teste-20261127-210631.txt (7.8 kb/s) (average 7.8 kb/s)
-  .                                   D        0  Fri Nov 27 21:06:36 2026
+$ smbclient //arquivos.cardeal.local/producao -U alice%cardeal123 -c 'put /etc/hostname teste-20261130-140412.txt; ls'
+putting file /etc/hostname as \teste-20261130-140412.txt (1.6 kb/s) (average 1.6 kb/s)
+  .                                   D        0  Mon Nov 30 14:04:17 2026
   ..                                  D        0  Fri Nov 27 20:55:34 2026
+  teste-20261127-211720.txt           A        8  Fri Nov 27 21:17:25 2026
   teste-20261127-205554.txt           A        8  Fri Nov 27 20:55:59 2026
   teste-20261127-210631.txt           A        8  Fri Nov 27 21:06:36 2026
+  teste-20261130-140412.txt           A        8  Mon Nov 30 14:04:17 2026
 
-		7173040 blocks of size 1024. 5070732 blocks available
+		7173040 blocks of size 1024. 5070712 blocks available

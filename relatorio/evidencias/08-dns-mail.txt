@@ -1,4 +1,4 @@
-# 2026-11-27 21:06:36 · cliente · teste 8: dns-mail
+# 2026-11-30 14:04:17 · cliente · teste 8: dns-mail
 # esperado (regex): ^192\.168\.10\.3$
 $ dig +short mail.cardeal.local
 192.168.10.3

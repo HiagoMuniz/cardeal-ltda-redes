@@ -1,27 +1,43 @@
-# 2026-11-27 21:06:41 · cliente · teste 17: imap
-# esperado (regex): Subject: teste-20261127-210631
+# 2026-11-30 14:04:23 · cliente · teste 17: imap
+# esperado (regex): Subject: teste-20261130-140412
 $ (printf 'a1 LOGIN bob cardeal123\r\na2 SELECT INBOX\r\na3 FETCH 1:* (BODY[HEADER.FIELDS (SUBJECT)])\r\na4 LOGOUT\r\n'; sleep 2) | nc -q 1 mail.cardeal.local 143
 * OK Waiting for authentication process to respond..
 * OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE LITERAL+ AUTH=PLAIN AUTH=LOGIN] Dovecot (Debian) ready.
 a1 OK [CAPABILITY IMAP4rev1 SASL-IR LOGIN-REFERRALS ID ENABLE IDLE SORT SORT=DISPLAY THREAD=REFERENCES THREAD=REFS THREAD=ORDEREDSUBJECT MULTIAPPEND URL-PARTIAL CATENATE UNSELECT CHILDREN NAMESPACE UIDPLUS LIST-EXTENDED I18NLEVEL=1 CONDSTORE QRESYNC ESEARCH ESORT SEARCHRES WITHIN CONTEXT=SEARCH LIST-STATUS BINARY MOVE SNIPPET=FUZZY PREVIEW=FUZZY PREVIEW STATUS=SIZE SAVEDATE LITERAL+ NOTIFY SPECIAL-USE] Logged in
 * FLAGS (\Answered \Flagged \Deleted \Seen \Draft)
 * OK [PERMANENTFLAGS (\Answered \Flagged \Deleted \Seen \Draft \*)] Flags permitted.
-* 3 EXISTS
+* 7 EXISTS
 * 1 RECENT
-* OK [UNSEEN 2] First unseen.
+* OK [UNSEEN 7] First unseen.
 * OK [UIDVALIDITY 1795823761] UIDs valid
-* OK [UIDNEXT 4] Predicted next UID
-a2 OK [READ-WRITE] Select completed (0.005 + 0.000 + 0.007 secs).
+* OK [UIDNEXT 8] Predicted next UID
+a2 OK [READ-WRITE] Select completed (0.005 + 0.000 + 0.009 secs).
 * 1 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {34}
 Subject: teste-20261127-205554
 
 )
-* 2 FETCH (FLAGS (\Seen) BODY[HEADER.FIELDS (SUBJECT)] {30}
+* 2 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {30}
 Subject: Captura Wireshark
 
 )
-* 3 FETCH (FLAGS (\Seen \Recent) BODY[HEADER.FIELDS (SUBJECT)] {34}
+* 3 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {34}
 Subject: teste-20261127-210631
+
+)
+* 4 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {30}
+Subject: Captura Wireshark
+
+)
+* 5 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {30}
+Subject: Captura Wireshark
+
+)
+* 6 FETCH (BODY[HEADER.FIELDS (SUBJECT)] {34}
+Subject: teste-20261127-211720
+
+)
+* 7 FETCH (FLAGS (\Seen \Recent) BODY[HEADER.FIELDS (SUBJECT)] {34}
+Subject: teste-20261130-140412
 
 )
 a3 OK Fetch completed (0.002 + 0.000 + 0.001 secs).

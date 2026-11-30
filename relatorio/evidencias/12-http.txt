@@ -1,4 +1,4 @@
-# 2026-11-27 21:06:36 · cliente · teste 12: http
+# 2026-11-30 14:04:17 · cliente · teste 12: http
 # esperado (regex): < HTTP/1\.1 200 OK
 $ curl -sv --max-time 10 http://www.cardeal.local/ 2>&1 | head -40
 *   Trying 192.168.10.2:80...
@@ -9,7 +9,7 @@ $ curl -sv --max-time 10 http://www.cardeal.local/ 2>&1 | head -40
 > Accept: */*
 > 
 < HTTP/1.1 200 OK
-< Date: Sat, 28 Nov 2026 00:06:36 GMT
+< Date: Mon, 30 Nov 2026 17:04:17 GMT
 < Server: Apache/2.4.71 (Debian)
 < Last-Modified: Fri, 27 Nov 2026 23:55:17 GMT
 < ETag: "742-6614acac11d7b"

@@ -1,11 +1,11 @@
-# 2026-11-27 21:06:33 · cliente · teste 4: ping-gw
+# 2026-11-30 14:04:15 · cliente · teste 4: ping-gw
 # esperado (regex):  0% packet loss
 $ ping -c3 -W2 192.168.10.1
 PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.
-64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=0.313 ms
-64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.558 ms
-64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.512 ms
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=0.352 ms
+64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.594 ms
+64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.689 ms
 
 --- 192.168.10.1 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2050ms
-rtt min/avg/max/mdev = 0.313/0.461/0.558/0.106 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2030ms
+rtt min/avg/max/mdev = 0.352/0.545/0.689/0.141 ms

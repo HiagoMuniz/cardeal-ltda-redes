@@ -1,4 +1,4 @@
-# 2026-11-27 21:06:36 · cliente · teste 15: smb-anonimo
+# 2026-11-30 14:04:17 · cliente · teste 15: smb-anonimo
 # esperado (regex): NT_STATUS_(ACCESS_DENIED|LOGON_FAILURE)
 $ smbclient -N //arquivos.cardeal.local/producao -c ls
 Anonymous login successful
