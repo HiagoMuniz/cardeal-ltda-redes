@@ -4,6 +4,8 @@ Trabalho de Redes de Computadores (CC/EC, CDTec, UFPel) · **Inácio Teixeira** 
 
 Rede interna da empresa fictícia Cardeal Ltda. em 4 VMs Debian 12: DHCP, DNS, gateway com NAT e firewall, site, compartilhamento de arquivos e e-mail. Toda a configuração é feita por scripts versionados.
 
+> **Sobre este repositório:** é a versão organizada para a entrega, só com os arquivos que fazem parte do trabalho (scripts, configurações, capturas e relatório). Durante o desenvolvimento, a dupla usou outro repositório, de trabalho, onde ficaram também a montagem do laboratório, as anotações do dia a dia e a revisão cruzada de cada serviço. O que ficou pronto lá foi trazido para cá, e por isso o histórico deste repositório começa em 29/11/2026.
+
 ## Arquitetura
 
 | VM | Hostname | Função | Software | IP |
