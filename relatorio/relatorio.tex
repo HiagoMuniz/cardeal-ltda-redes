@@ -142,6 +142,8 @@ VM 4 e estações      & 192.168.10.100 a .200 & dinâmico (DHCP) & -- \\
 
 \paragraph{Por que a faixa do DHCP exclui os servidores.} Os servidores têm IP fixo porque são referenciados pelo DNS, pelo gateway padrão das estações e pelos próprios clientes. Se o DHCP pudesse entregar, por exemplo, o \repo{.2} a uma estação, haveria \textbf{conflito de IP} com o servidor Web, e as duas máquinas disputariam o mesmo endereço na rede. Por isso a faixa dinâmica começa em \repo{.100}, deixando de \repo{.1} a \repo{.99} reservados para servidores e equipamentos com IP fixo.
 
+O IP fixo de cada servidor está versionado com o mesmo caminho do sistema: \repo{gateway/etc/network/interfaces} (VM 1, WAN por DHCP e LAN \repo{.1}), \repo{web/etc/network/interfaces} (VM 2, \repo{.2}) e \repo{email/etc/network/interfaces} (VM 3, \repo{.3}), estes dois com gateway e DNS em \repo{.1} e um \repo{etc/resolv.conf} fixo. Nas VMs 2 e 3, quem aplica é o \repo{setup-rede.sh} da pasta, o primeiro passo do \repo{setup.sh}. A VM 4 fica em DHCP (\repo{iface enp0s3 inet dhcp}, o padrão da instalação).
+
 A WAN da VM 1 recebe um IP por DHCP do próprio NAT do VirtualBox: \repo{10.0.2.15}, com gateway \repo{10.0.2.2}, na rede \repo{10.0.2.0/24}. O tráfego da LAN passa, portanto, por dois NATs: o da VM 1 e o do VirtualBox, que leva ao IP do computador hospedeiro.
 
 % =====================================================================
@@ -362,7 +364,7 @@ Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) segue o mesmo p
   \item \textbf{E-mail sem TLS e sem autenticação SMTP:} o laboratório é isolado, e as capturas ficam legíveis. O relay é permitido só a partir da LAN (\repo{mynetworks}), o que impede um \emph{open relay}. Numa empresa real seriam usados STARTTLS/IMAPS e SMTP autenticado. Essa é uma limitação consciente do escopo.
   \item \textbf{Senha de laboratório nos scripts} (\repo{cardeal123}): simplifica a reconstrução do ambiente isolado. Em produção, as senhas não ficariam versionadas.
   \item \textbf{Configuração como código:} cada serviço tem arquivos versionados e um \repo{setup.sh} idempotente que valida a configuração (\repo{named-checkconf}, \repo{dhcpd -t}, \repo{apache2ctl configtest}, \repo{testparm}, \repo{postfix check}, \repo{doveconf}) antes de reiniciar o serviço.
-  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, que reexecutou os scripts no próprio laboratório.
+  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, com revisão de código no GitHub. O revisor reexecutou os scripts no próprio laboratório.
 \end{itemize}
 
 % =====================================================================
@@ -379,6 +381,9 @@ As dificuldades foram registradas no momento em que apareceram, durante a montag
   \item \textbf{Na tabela de resumo dos testes, as linhas do IMAP e do POP3 saíam quebradas:} os \repo{\textbackslash r\textbackslash n} dos comandos viravam quebras de linha. Solução: dobrar as barras antes de montar a tabela.
   \item \textbf{O comando \repo{journalctl -u postfix} não mostrava as entregas.} No Debian 12, quem registra a entrega é a instância \repo{postfix@-}; o comando correto é \repo{journalctl -u postfix@-}.
   \item \textbf{A página da empresa mostrava o caminho do compartilhamento com uma barra só.} Corrigido na revisão para o formato UNC, \repo{\textbackslash\textbackslash arquivos.cardeal.local\textbackslash producao}.
+  \item \textbf{O IP fixo dos servidores das VMs 2 e 3 não estava em nenhum script entregue:} era aplicado pelo script de montagem do laboratório, que não faz parte da entrega. Na conferência final contra o enunciado, \repo{web/} e \repo{email/} ganharam o \repo{etc/network/interfaces}, o \repo{etc/resolv.conf} e um \repo{setup-rede.sh}, testados trocando uma VM de DHCP para o IP fixo.
+  \item \textbf{Os scripts perderam a permissão de execução no repositório de entrega}, montado num computador com Windows, onde o Git não registra esse bit; o \repo{sudo ./setup.sh} daria ``Permission denied''. Solução: marcar todos os \repo{.sh} como executáveis no Git (\repo{git update-index --chmod=+x}).
+  \item \textbf{No laboratório}, o gw travou uma vez no início do boot (resolvido reiniciando a VM, sem repetir depois), e o SSH com salto pelo gw falhava porque o caminho do arquivo de configuração tinha espaço (o arquivo foi movido para \repo{\textasciitilde/.ssh}).
 \end{itemize}
 
 Alguns cuidados foram tomados de antemão, a partir da documentação dos serviços:
@@ -406,9 +411,11 @@ cardeal-ltda-redes/
   dns/         etc/default/named, etc/bind/named.conf.{options,local},
                etc/bind/zones/db.{cardeal.local,192.168.10}, setup.sh
   dhcp/        etc/default/isc-dhcp-server, etc/dhcp/dhcpd.conf, setup.sh
-  web/         etc/apache2/..., var/www/cardeal/index.html, etc/samba/smb.conf,
-               setup-apache.sh, setup-samba.sh, setup.sh
-  email/       etc/dovecot/local.conf, setup-postfix.sh, setup-dovecot.sh, setup.sh
+  web/         etc/network/interfaces, etc/resolv.conf, etc/apache2/...,
+               var/www/cardeal/index.html, etc/samba/smb.conf,
+               setup-rede.sh, setup-apache.sh, setup-samba.sh, setup.sh
+  email/       etc/network/interfaces, etc/resolv.conf, etc/dovecot/local.conf,
+               setup-rede.sh, setup-postfix.sh, setup-dovecot.sh, setup.sh
   topologia/   topologia.png
   wireshark/   dhcp.pcapng, dns.pcapng, http.pcapng, email.pcapng, capturar.sh
   relatorio/   relatorio.tex/.pdf, testar.sh, evidencias/, img/
@@ -423,15 +430,17 @@ cardeal-ltda-redes/
 \repo{gateway/setup.sh}       & VM 1 & interfaces WAN/LAN, \repo{ip\_forward}, NAT e firewall persistentes \\
 \repo{dns/setup.sh}           & VM 1 & BIND9, zonas direta e reversa, validação \\
 \repo{dhcp/setup.sh}          & VM 1 & ISC DHCP na LAN, faixa .100--.200 \\
+\repo{web/setup-rede.sh}      & VM 2 & IP fixo \repo{192.168.10.2/24}, gateway e DNS \repo{.1} \\
 \repo{web/setup-apache.sh}    & VM 2 & Apache, VirtualHost \repo{www.cardeal.local} e página \\
 \repo{web/setup-samba.sh}     & VM 2 & Samba, grupo, usuários, pasta \repo{producao} \\
+\repo{email/setup-rede.sh}    & VM 3 & IP fixo \repo{192.168.10.3/24}, gateway e DNS \repo{.1} \\
 \repo{email/setup-postfix.sh} & VM 3 & Postfix, usuários, entrega em Maildir \\
 \repo{email/setup-dovecot.sh} & VM 3 & Dovecot IMAP/POP3 \\
 \repo{relatorio/testar.sh}    & VM 4 & checklist de testes com evidências \\
 \repo{wireshark/capturar.sh}  & VM 4 & as quatro capturas \\
 \bottomrule
 \end{tabularx}
-\caption{Scripts entregues (os \repo{setup.sh} de \repo{web/} e \repo{email/} só chamam os da tabela).}
+\caption{Scripts entregues (os \repo{setup.sh} de \repo{web/} e \repo{email/} só chamam os da tabela, a rede primeiro).}
 \end{table}
 
 \end{document}
