@@ -114,10 +114,11 @@ VM 3 \repo{srv-mail} & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal}
 VM 4 \repo{cliente}  & Debian 12 & 1 GB & 8 GB & Rede Interna \repo{lan-cardeal} (\repo{enp0s3}) & -- \\
 \bottomrule
 \end{tabularx}
-\caption{Configuração das VMs no VirtualBox (Debian 12 ``bookworm'', sem interface gráfica). \pendente{conferir RAM/disco reais}}
+\caption{Configuração das VMs no VirtualBox: Debian 12.15 ``bookworm'' (\emph{netinst}, sem interface gráfica), 1 vCPU, 1 GB de RAM e disco VDI de 8 GB cada.}
 \end{table}
 
-A VM base foi instalada a partir da imagem \emph{netinst} com o adaptador em NAT, para ter internet durante a instalação, só com ``servidor SSH'' e ``utilitários padrão''. Depois foi clonada três vezes, gerando novos endereços MAC. Em cada clone foram trocados o hostname, o \repo{machine-id} e as chaves SSH, para que as VMs não fossem idênticas na rede. Só então os adaptadores foram trocados para a Rede Interna \repo{lan-cardeal}, cujo nome precisa ser idêntico nas quatro VMs.
+A VM base foi instalada a partir da imagem \emph{netinst} com o adaptador em NAT, para ter internet durante a instalação, só com ``servidor SSH'' e ``utilitários padrão''. Depois foi clonada três vezes, gerando novos endereços MAC. Em cada clone foram trocados o hostname, o \repo{machine-id} e as chaves SSH, para que as VMs não fossem idênticas na rede. Só então os adaptadores foram trocados para a Rede Interna \repo{lan-cardeal}, cujo nome precisa ser idêntico nas quatro VMs. No laboratório oficial, esses passos foram automatizados por um script que usa a instalação desassistida do próprio VirtualBox, para que a montagem fosse reproduzível.
+
 \figura{img/vbox-rede-gw.png}{0.7\textwidth}{Adaptadores de rede da VM 1 no VirtualBox.}
 
 % =====================================================================
@@ -141,7 +142,7 @@ VM 4 e estações      & 192.168.10.100 a .200 & dinâmico (DHCP) & -- \\
 
 \paragraph{Por que a faixa do DHCP exclui os servidores.} Os servidores têm IP fixo porque são referenciados pelo DNS, pelo gateway padrão das estações e pelos próprios clientes. Se o DHCP pudesse entregar, por exemplo, o \repo{.2} a uma estação, haveria \textbf{conflito de IP} com o servidor Web, e as duas máquinas disputariam o mesmo endereço na rede. Por isso a faixa dinâmica começa em \repo{.100}, deixando de \repo{.1} a \repo{.99} reservados para servidores e equipamentos com IP fixo.
 
-A WAN da VM 1 recebe um IP por DHCP do próprio NAT do VirtualBox (rede \repo{10.0.2.0/24}).
+A WAN da VM 1 recebe um IP por DHCP do próprio NAT do VirtualBox: \repo{10.0.2.15}, com gateway \repo{10.0.2.2}, na rede \repo{10.0.2.0/24}. O tráfego da LAN passa, portanto, por dois NATs: o da VM 1 e o do VirtualBox, que leva ao IP do computador hospedeiro.
 
 % =====================================================================
 \section{Serviços configurados}
@@ -236,6 +237,8 @@ disable_plaintext_auth = no
 \end{lstlisting}
 O \repo{home\_mailbox} do Postfix e o \repo{mail\_location} do Dovecot apontam para o mesmo \repo{\textasciitilde/Maildir}: é o ponto de encontro entre quem entrega e quem lê.
 
+O e-mail é interno, como pede o enunciado: o \repo{relayhost} fica vazio. Nos testes, uma mensagem para \repo{usuario@cardeal.local} inexistente é recusada na hora (\repo{550 5.1.1 User unknown}), e uma mensagem para fora da empresa é aceita, por vir da LAN (\repo{mynetworks}), mas volta ao remetente como não entregue.
+
 % =====================================================================
 \section{Protocolos da camada de aplicação até a camada de rede}
 
@@ -256,7 +259,7 @@ Saída para a internet & (qualquer)  & TCP/UDP, portas traduzidas pelo NAT & IP 
 \caption{Pilha de protocolos de cada serviço. Na camada de enlace, todos usam Ethernet, com ARP para resolver IP em MAC dentro da LAN.}
 \end{table}
 
-\paragraph{Exemplo: o cliente recebendo um IP (DHCP, UDP e IP).} Quando a VM 4 liga, ela ainda não tem endereço. O cliente DHCP monta uma mensagem \emph{Discover} (camada de aplicação) e a entrega ao \textbf{UDP}, da porta 68 para a porta 67. É UDP porque não há como abrir uma conexão TCP sem ter IP. O datagrama vai num pacote \textbf{IP} com origem \repo{0.0.0.0} (``ainda não tenho endereço'') e destino \repo{255.255.255.255} (``todos da rede local''), que na camada de enlace vira um quadro Ethernet para o MAC \repo{ff:ff:ff:ff:ff:ff}. O servidor responde com o \emph{Offer}, o cliente pede o endereço com o \emph{Request}, e o servidor confirma com o \emph{ACK}, entregando IP, máscara, gateway e DNS. Esse é o processo DORA.
+\paragraph{Exemplo: o cliente recebendo um IP (DHCP, UDP e IP).} Quando a VM 4 liga, ela ainda não tem endereço. O cliente DHCP monta uma mensagem \emph{Discover} (camada de aplicação) e a entrega ao \textbf{UDP}, da porta 68 para a porta 67. É UDP porque não há como abrir uma conexão TCP sem ter IP. O datagrama vai num pacote \textbf{IP} com origem \repo{0.0.0.0} (``ainda não tenho endereço'') e destino \repo{255.255.255.255} (``todos da rede local''), que na camada de enlace vira um quadro Ethernet para o MAC \repo{ff:ff:ff:ff:ff:ff}. O servidor responde com o \emph{Offer}, o cliente pede o endereço com o \emph{Request}, e o servidor confirma com o \emph{ACK}, entregando IP, máscara, gateway e DNS. Esse é o processo DORA. Na captura real (Seção~\ref{sec:analise}), o \emph{Offer} e o \emph{ACK} foram em \emph{unicast} para o IP oferecido, porque o cliente não pediu resposta em broadcast.
 
 \paragraph{Os demais serviços,} na ordem em que aparecem num acesso real. Para abrir \repo{http://www.cardeal.local}, a VM 4 primeiro consulta o \textbf{DNS} (UDP 53) e obtém \repo{192.168.10.2}. Em seguida usa o \textbf{ARP} para descobrir o MAC da VM 2, abre uma conexão \textbf{TCP} com o handshake de três vias (SYN, SYN/ACK, ACK) na porta 80 e envia o \textbf{HTTP} \repo{GET}. SMB, SMTP, IMAP e POP3 seguem o mesmo padrão, sobre TCP. Para destinos fora da LAN, o pacote IP é entregue ao gateway, que aplica o NAT.
 
@@ -265,26 +268,26 @@ Saída para a internet & (qualquer)  & TCP/UDP, portas traduzidas pelo NAT & IP 
 
 Os testes foram automatizados no script \repo{relatorio/testar.sh}, executado na VM 4 como um funcionário. Para cada teste, ele salva em \repo{relatorio/evidencias/} o comando, a data e a saída completa, e compara a saída com o resultado esperado. Antes, as quatro VMs foram reiniciadas, para comprovar que todos os serviços sobem sozinhos no boot.
 
-\pendente{substituir pela tabela do \repo{evidencias/RESUMO.md} gerado no laboratório oficial}
+No laboratório oficial, os 18 testes passaram (18/18) em 27/11/2026, e de novo depois de desligar e ligar as quatro VMs. A tabela abaixo agrupa os 18 testes do script; a saída de cada um está em \repo{relatorio/evidencias/}, com o resumo em \repo{evidencias/RESUMO.md}.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\textwidth}{@{}l X X l@{}}
 \toprule
 \textbf{Teste} & \textbf{Comando (VM 4)} & \textbf{Esperado} & \textbf{Resultado} \\
 \midrule
-IP via DHCP        & \repo{ip -br a}                         & IP entre .100 e .200 & \pendente{} \\
-Gateway e DNS      & \repo{ip route}; \repo{resolv.conf}     & via .1; nameserver .1 & \pendente{} \\
-Internet           & \repo{ping 8.8.8.8}; \repo{curl https://...} & resposta & \pendente{} \\
-DNS direto         & \repo{dig www.cardeal.local}            & 192.168.10.2 & \pendente{} \\
-DNS e-mail         & \repo{dig mail...}; \repo{dig MX cardeal.local} & .3; \repo{10 mail.cardeal.local.} & \pendente{} \\
-DNS reverso        & \repo{dig -x 192.168.10.2}              & \repo{www.cardeal.local.} & \pendente{} \\
-Web                & \repo{curl -v http://www.cardeal.local/} & HTTP 200 + HTML & \pendente{} \\
-SMB                & \repo{smbclient ... -U alice}; bob edita & acesso; edição; anônimo negado & \pendente{} \\
-SMTP               & \repo{swaks --to bob@cardeal.local ...} & \repo{250 2.0.0 Ok: queued} & \pendente{} \\
-IMAP / POP3        & sessão \repo{nc} nas portas 143 / 110   & mensagem lida & \pendente{} \\
+IP via DHCP        & \repo{ip -br a}                         & IP entre .100 e .200 & ok \\
+Gateway e DNS      & \repo{ip route}; \repo{resolv.conf}     & via .1; nameserver .1 & ok \\
+Internet           & \repo{ping 8.8.8.8}; \repo{curl https://...} & resposta & ok \\
+DNS direto         & \repo{dig www.cardeal.local}            & 192.168.10.2 & ok \\
+DNS e-mail         & \repo{dig mail...}; \repo{dig MX cardeal.local} & .3; \repo{10 mail.cardeal.local.} & ok \\
+DNS reverso        & \repo{dig -x 192.168.10.2}              & \repo{www.cardeal.local.} & ok \\
+Web                & \repo{curl -v http://www.cardeal.local/} & HTTP 200 + HTML & ok \\
+SMB                & \repo{smbclient ... -U alice}; bob edita & acesso; edição; anônimo negado & ok \\
+SMTP               & \repo{swaks --to bob@cardeal.local ...} & \repo{250 2.0.0 Ok: queued} & ok \\
+IMAP / POP3        & sessão \repo{nc} nas portas 143 / 110   & mensagem lida & ok \\
 \bottomrule
 \end{tabularx}
-\caption{Checklist de testes.}
+\caption{Checklist de testes no laboratório oficial (VM 4, depois de reiniciar as quatro VMs).}
 \end{table}
 
 % =====================================================================
@@ -292,53 +295,54 @@ IMAP / POP3        & sessão \repo{nc} nas portas 143 / 110   & mensagem lida & 
 
 As capturas foram feitas na VM 4 com o \repo{tshark}, pelo script \repo{wireshark/capturar.sh}. Para cada cenário, o script liga a captura com um filtro, dispara o gatilho e para a captura. Os arquivos estão em \repo{wireshark/} e foram abertos no Wireshark do computador hospedeiro.
 
-\figura{img/cap-dhcp.png}{\textwidth}{\repo{dhcp.pcapng}: as quatro mensagens do DORA (filtro \repo{dhcp}).}
+\figura{img/cap-dhcp.png}{\textwidth}{\repo{dhcp.pcapng}: o \emph{Release} do IP anterior e as quatro mensagens do DORA, com o \emph{Offer} selecionado (filtro \repo{dhcp}).}
 \figura{img/cap-dns.png}{\textwidth}{\repo{dns.pcapng}: consulta e resposta de \repo{www.cardeal.local} (filtro \repo{dns}).}
 \figura{img/cap-http.png}{\textwidth}{\repo{http.pcapng}: handshake TCP e o GET (filtro \repo{tcp.port == 80}).}
-\figura{img/cap-email.png}{\textwidth}{\repo{email.pcapng}: diálogo SMTP e leitura via IMAP (filtro \repo{smtp or imap}).}
+\figura{img/cap-email.png}{\textwidth}{\repo{email.pcapng}: handshake TCP e diálogo SMTP, com o banner \repo{220} selecionado (filtro \repo{tcp.port == 25}).}
 
 % =====================================================================
 \section{Análise e explicação das capturas}
+\label{sec:analise}
 
-\pendente{conferir cada valor abaixo na captura real e preencher os números dos pacotes}
+Os números de pacote são os da coluna ``No.'' do Wireshark, nas capturas do laboratório oficial.
 
 \subsection{DHCP (item 2a)}
-O cliente ainda não tem endereço, então a troca começa por broadcast:
+O gatilho da captura solta o IP atual e pede um novo, então ela começa com o \emph{Release} do IP anterior (pacote 1, \repo{192.168.10.102} → \repo{192.168.10.1}), que não faz parte do DORA. Em seguida, as quatro mensagens:
 \begin{table}[H]\centering\small
 \begin{tabular}{@{}l l l l@{}}
 \toprule
 \textbf{Pacote} & \textbf{Mensagem} & \textbf{IP de origem} & \textbf{IP de destino} \\
 \midrule
-\pendente{nº} & Discover & 0.0.0.0 & 255.255.255.255 \\
-\pendente{nº} & Offer    & 192.168.10.1 & \pendente{IP ofertado ou broadcast} \\
-\pendente{nº} & Request  & 0.0.0.0 & 255.255.255.255 \\
-\pendente{nº} & ACK      & 192.168.10.1 & \pendente{IP concedido ou broadcast} \\
+2 & Discover & 0.0.0.0 & 255.255.255.255 (broadcast) \\
+3 & Offer    & 192.168.10.1 & 192.168.10.102 (unicast) \\
+4 & Request  & 0.0.0.0 & 255.255.255.255 (broadcast) \\
+5 & ACK      & 192.168.10.1 & 192.168.10.102 (unicast) \\
 \bottomrule
 \end{tabular}
-\caption{Endereços de cada mensagem do DORA.}
+\caption{Endereços de cada mensagem do DORA na captura real.}
 \end{table}
-O \emph{Discover} e o \emph{Request} saem de \repo{0.0.0.0} porque o cliente ainda não tem IP, e vão para \repo{255.255.255.255} porque ele não sabe quem é o servidor. O \emph{Request} também vai em broadcast para avisar a eventuais outros servidores que a oferta deles não foi aceita. As quatro mensagens compartilham o mesmo \emph{Transaction ID}, e as opções entregues aparecem no ACK: 1 (máscara), 3 (roteador), 6 (DNS), 15 (domínio) e 51 (tempo de concessão).
+O \emph{Discover} e o \emph{Request} saem de \repo{0.0.0.0} porque o cliente ainda não tem IP, e vão para \repo{255.255.255.255} (no quadro Ethernet, o MAC \repo{ff:ff:ff:ff:ff:ff}) porque ele não sabe quem é o servidor. O \emph{Request} também vai em broadcast para avisar a eventuais outros servidores que a oferta deles não foi aceita. Já o \emph{Offer} e o \emph{ACK} vão em \emph{unicast} para o IP oferecido, no MAC do cliente: no \emph{Discover}, o cliente deixou desligado o \emph{Broadcast flag} (\repo{Bootp flags: 0x0000 (Unicast)}), avisando que consegue receber a resposta assim. As quatro mensagens compartilham o mesmo \emph{Transaction ID} (\repo{0xc91f2069}), e o \emph{Offer} traz o IP oferecido (\emph{Your client IP address} = \repo{192.168.10.102}) e as opções 1 (máscara), 3 (roteador), 6 (DNS), 15 (domínio \repo{cardeal.local}), 51 (concessão de 600 s) e 54 (identificador do servidor), repetidas no ACK.
 
 \subsection{DNS (item 2b)}
 \begin{itemize}[nosep]
-  \item \textbf{Nome da consulta:} \repo{www.cardeal.local}, tipo A, no pacote \pendente{nº}.
-  \item \textbf{Servidor que respondeu:} \repo{192.168.10.1}, o BIND da VM 1 (IP de origem da resposta, pacote \pendente{nº}), com a resposta \repo{192.168.10.2}. A resposta tem a flag \emph{Authoritative} ligada, porque o servidor é o dono da zona.
+  \item \textbf{Nome da consulta:} \repo{www.cardeal.local}, tipo A, no pacote 1 (\repo{192.168.10.102} → \repo{192.168.10.1}, UDP 53).
+  \item \textbf{Servidor que respondeu:} \repo{192.168.10.1}, o BIND da VM 1 (IP de origem da resposta, pacote 2), com a resposta \repo{192.168.10.2}. A resposta tem a flag \emph{Authoritative} ligada, porque o servidor é o dono da zona.
 \end{itemize}
 
 \subsection{HTTP (item 2c)}
 \begin{itemize}[nosep]
-  \item \textbf{Handshake TCP:} SYN (VM 4 → VM 2, porta 80, pacote \pendente{nº}), SYN/ACK (pacote \pendente{nº}) e ACK (pacote \pendente{nº}).
-  \item \textbf{GET:} \repo{GET / HTTP/1.1}, com o cabeçalho \repo{Host: www.cardeal.local} (pacote \pendente{nº}), respondido com \repo{HTTP/1.1 200 OK} (pacote \pendente{nº}).
+  \item \textbf{Handshake TCP:} SYN (VM 4 → VM 2, porta 80, pacote 1), SYN/ACK (pacote 2) e ACK (pacote 3).
+  \item \textbf{GET:} \repo{GET / HTTP/1.1}, com o cabeçalho \repo{Host: www.cardeal.local} (pacote 4), respondido com \repo{HTTP/1.1 200 OK} (pacote 6). A conexão termina com FIN/ACK nos pacotes 8 a 10.
   \item \textbf{URL da página:} \repo{http://www.cardeal.local/}, formada pelo cabeçalho \repo{Host} mais o caminho \repo{/} (campo \emph{Full request URI} do Wireshark).
 \end{itemize}
 
 \subsection{E-mail (item 2d)}
-A pergunta sobre quem inicia a comunicação tem dois níveis:
+Antes do TCP, os pacotes 1 e 2 são o ARP: a VM 4 descobre o MAC da VM 3. A pergunta sobre quem inicia a comunicação tem dois níveis:
 \begin{itemize}[nosep]
-  \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote \pendente{nº}).
-  \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote \pendente{nº}). Só então o cliente responde com \repo{EHLO} e segue com \repo{MAIL FROM}, \repo{RCPT TO}, \repo{DATA} e \repo{QUIT}, recebendo \repo{250 2.0.0 Ok: queued}.
+  \item \textbf{No TCP, quem inicia é o cliente:} a VM 4 envia o SYN para a porta 25 da VM 3 (pacote 3), seguido do SYN/ACK (4) e do ACK (5).
+  \item \textbf{No SMTP, quem fala primeiro é o servidor:} logo após o handshake, o Postfix envia o banner \repo{220 mail.cardeal.local ESMTP} (pacote 6). Só então o cliente responde com \repo{EHLO} (pacote 8) e segue com \repo{MAIL FROM} (11), \repo{RCPT TO} (13), \repo{DATA} (15) e a mensagem (17), recebendo \repo{250 2.0.0 Ok: queued} (18), e encerra com \repo{QUIT} (19).
 \end{itemize}
-Na leitura via IMAP (porta 143) o padrão se repete: o cliente abre a conexão TCP, o servidor envia a saudação \repo{* OK}, e os comandos do cliente levam tags (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}). Como não usamos TLS, toda a conversa, inclusive a senha, aparece em texto puro na captura.
+Na leitura via IMAP (porta 143) o padrão se repete: o cliente abre a conexão TCP, o servidor envia a saudação \repo{* OK}, e os comandos do cliente levam tags (\repo{a1 LOGIN}, \repo{a2 SELECT INBOX}, \repo{a3 FETCH}). Como não usamos TLS, toda a conversa, inclusive a senha, aparece em texto puro na captura. \pendente{conferir este parágrafo e os números da 2d na captura de e-mail nova, gerada depois do ajuste do IMAP no capturar.sh}
 
 % =====================================================================
 \section{Justificativas das decisões}
@@ -364,7 +368,18 @@ Na leitura via IMAP (porta 143) o padrão se repete: o cliente abre a conexão T
 % =====================================================================
 \section{Dificuldades encontradas e soluções}
 
-\pendente{preencher com a seção ``Dificuldades e soluções'' das anotações do projeto, registrada durante a montagem do laboratório}
+As dificuldades foram registradas no momento em que apareceram, durante a montagem do laboratório, os testes e as revisões cruzadas:
+
+\begin{itemize}
+  \item \textbf{O VirtualBox não executava VMs de 64 bits} (\emph{HW virtualization: no}). A virtualização (VT-x) estava desligada na BIOS e foi ligada.
+  \item \textbf{Um dos computadores da dupla tem 3{,}9 GB de RAM}, e as quatro VMs de 1 GB não cabiam nele; além disso, o WSL2 ocupava a virtualização. O laboratório oficial (testes, capturas e prints) ficou no computador com mais memória. No outro, os mesmos scripts foram testados em contêineres Debian 12 no WSL2, só para as revisões.
+  \item \textbf{O \repo{capturar.sh} não gravava nenhum arquivo:} o \repo{tshark} grava pelo \repo{dumpcap}, que larga os privilégios de administrador e recebia ``Permission denied'' na pasta do usuário. Solução: gravar numa pasta temporária do root e mover o arquivo no fim.
+  \item \textbf{O gatilho da captura DHCP deixava a placa do cliente com dois IPs:} o \repo{dhclient -r} não encontrava o \repo{dhclient} iniciado no boot. Solução: usar o mesmo arquivo de PID do boot, ou \repo{ifdown}/\repo{ifup}.
+  \item \textbf{A leitura IMAP falhava às vezes:} o \repo{nc} encerrava o envio antes de o Dovecot terminar de autenticar. Solução: manter a entrada do \repo{nc} aberta por alguns segundos e esperar o banner do servidor antes dos comandos.
+  \item \textbf{Na tabela de resumo dos testes, as linhas do IMAP e do POP3 saíam quebradas:} os \repo{\textbackslash r\textbackslash n} dos comandos viravam quebras de linha. Solução: dobrar as barras antes de montar a tabela.
+  \item \textbf{O comando \repo{journalctl -u postfix} não mostrava as entregas.} No Debian 12, quem registra a entrega é a instância \repo{postfix@-}; o comando correto é \repo{journalctl -u postfix@-}.
+  \item \textbf{A página da empresa mostrava o caminho do compartilhamento com uma barra só.} Corrigido na revisão para o formato UNC, \repo{\textbackslash\textbackslash arquivos.cardeal.local\textbackslash producao}.
+\end{itemize}
 
 Alguns cuidados foram tomados de antemão, a partir da documentação dos serviços:
 \begin{itemize}[nosep]
@@ -376,9 +391,9 @@ Alguns cuidados foram tomados de antemão, a partir da documentação dos servi�
 % =====================================================================
 \section{Conclusão}
 
-\pendente{revisar depois dos testes}
+A infraestrutura proposta para a Cardeal Ltda. foi implementada em quatro VMs, com todos os serviços pedidos: gateway com NAT e firewall, DNS, DHCP, Web, compartilhamento SMB e e-mail. Os testes executados a partir da estação do funcionário e as capturas do Wireshark comprovaram o funcionamento de cada serviço e permitiram observar na prática os protocolos de cada camada: o DORA do DHCP sobre UDP, a consulta e a resposta DNS, o handshake TCP seguido do GET do HTTP e o diálogo do SMTP iniciado pelo servidor. Os 18 testes passaram também depois de reiniciar as quatro VMs, o que mostra que todos os serviços sobem sozinhos. A configuração inteira está versionada em scripts idempotentes, o que permite reconstruir o ambiente do zero.
 
-A infraestrutura proposta para a Cardeal Ltda. foi implementada em quatro VMs, com todos os serviços pedidos: gateway com NAT e firewall, DNS, DHCP, Web, compartilhamento SMB e e-mail. Os testes executados a partir da estação do funcionário e as capturas do Wireshark comprovaram o funcionamento de cada serviço e permitiram observar na prática os protocolos de cada camada: o DORA do DHCP sobre UDP, a consulta e a resposta DNS, o handshake TCP seguido do GET do HTTP e o diálogo do SMTP iniciado pelo servidor. A configuração inteira está versionada em scripts idempotentes, o que permite reconstruir o ambiente do zero.
+A principal limitação é consciente: para que as capturas fossem legíveis, nenhum serviço usa TLS, e as senhas de IMAP e POP3 trafegam em texto puro. Numa empresa real, o próximo passo seria ativar STARTTLS/IMAPS e SMTP autenticado e, se o site precisasse ser visto de fora, redirecionar a porta 80 no gateway.
 
 % =====================================================================
 \section{Anexos}
