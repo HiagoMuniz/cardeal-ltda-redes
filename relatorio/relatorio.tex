@@ -362,7 +362,7 @@ Na mesma captura, a leitura da caixa do bob via IMAP (porta 143) segue o mesmo p
   \item \textbf{E-mail sem TLS e sem autenticação SMTP:} o laboratório é isolado, e as capturas ficam legíveis. O relay é permitido só a partir da LAN (\repo{mynetworks}), o que impede um \emph{open relay}. Numa empresa real seriam usados STARTTLS/IMAPS e SMTP autenticado. Essa é uma limitação consciente do escopo.
   \item \textbf{Senha de laboratório nos scripts} (\repo{cardeal123}): simplifica a reconstrução do ambiente isolado. Em produção, as senhas não ficariam versionadas.
   \item \textbf{Configuração como código:} cada serviço tem arquivos versionados e um \repo{setup.sh} idempotente que valida a configuração (\repo{named-checkconf}, \repo{dhcpd -t}, \repo{apache2ctl configtest}, \repo{testparm}, \repo{postfix check}, \repo{doveconf}) antes de reiniciar o serviço.
-  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, com revisão de código no GitHub. O revisor reexecutou os scripts no próprio laboratório.
+  \item \textbf{Trabalho em dupla com revisão cruzada:} cada serviço foi implementado por um integrante e revisado pelo outro, que reexecutou os scripts no próprio laboratório.
 \end{itemize}
 
 % =====================================================================
