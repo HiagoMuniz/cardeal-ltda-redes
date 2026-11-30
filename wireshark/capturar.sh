@@ -34,8 +34,18 @@ capturar() {
   # chamou o sudo). Gravando direto aqui, dava "Permission denied".
   tshark -q -i "$IF" -f "$filtro" -w "$TMP/$nome.pcapng" 2>"$TMP/$nome.err" &
   pid=$!
-  sleep 3                      # o tshark leva um instante para começar a capturar
-  kill -0 "$pid" 2>/dev/null || { echo "ERRO: o tshark não iniciou:"; cat "$TMP/$nome.err"; exit 1; }
+  # Espera o tshark avisar "Capturing on" (até 30 s). Um tempo fixo não basta: logo
+  # depois do boot ele demora mais para subir, e o gatilho passava antes da captura.
+  for _ in $(seq 1 150); do
+    grep -q "Capturing on" "$TMP/$nome.err" 2>/dev/null && break
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.2
+  done
+  sleep 1                      # margem para o dumpcap já estar gravando
+  # Interface errada: o tshark chega a dizer "Capturing on" e morre logo depois.
+  if ! kill -0 "$pid" 2>/dev/null || ! grep -q "Capturing on" "$TMP/$nome.err"; then
+    echo "ERRO: o tshark não iniciou:"; cat "$TMP/$nome.err"; kill "$pid" 2>/dev/null; exit 1
+  fi
   "$gatilho" || echo "AVISO: o gatilho de $nome terminou com erro (a captura segue)"
   sleep 3                      # pega os últimos pacotes (ACKs, FIN)
   kill -INT "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true
@@ -80,5 +90,6 @@ done
 echo
 ls -l ./*.pcapng
 echo
-echo "Copie para o PC (no VirtualBox, pelo redirecionamento de porta do gw):"
-echo "  scp -J usuario@127.0.0.1:2201 'usuario@<IP da VM 4>:~/wireshark/*.pcapng' wireshark/"
+echo "Copie os .pcapng para o PC e abra no Wireshark. Exemplo, com o redirecionamento"
+echo "de porta 127.0.0.1:2201 -> gw:22 descrito no relatório (seção 3):"
+echo "  scp -J usuario@127.0.0.1:2201 'usuario@<IP da VM 4>:<pasta>/wireshark/*.pcapng' ."
