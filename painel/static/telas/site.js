@@ -23,6 +23,33 @@ function siteLerCurl(linhas) {
   return r;
 }
 
+// Separa a saída do botão "Pedir pelo NAT": primeiro o "dig +short" (IPs, ou nomes
+// terminados em "." quando há CNAME), depois os cabeçalhos do curl (a linha de status
+// "HTTP/... 200" e "nome: valor") e, no fim, a linha "(conectou em IP, porta N)".
+function siteLerFora(linhas) {
+  const r = {dns: [], status: "", cabecalhos: [], ip: "", porta: ""};
+  let noCurl = false;
+  for (const l of linhas) {
+    let m;
+    if ((m = l.match(/^\(conectou em ([^,]*), porta (\d*)\)$/))) { r.ip = m[1]; r.porta = m[2]; }
+    else if (/^HTTP\/[\d.]+ \d{3}/.test(l)) { noCurl = true; if (!r.status) r.status = l.trim(); }
+    else if (noCurl && l.includes(":")) {
+      const i = l.indexOf(":");
+      r.cabecalhos.push([l.slice(0, i), l.slice(i + 1).trim()]);
+    } else if (!noCurl && l.trim()) r.dns.push(l.trim());
+  }
+  return r;
+}
+
+// Códigos de saída do curl mais comuns quando a internet não responde.
+const SITE_ERROS_CURL = {
+  6: "o nome não foi resolvido: o DNS não achou o site (o nome está certo? o notebook tem internet?).",
+  7: "a conexão foi recusada: o servidor existe, mas não aceita conexões nessa porta.",
+  28: "tempo esgotado: nenhuma resposta em 10 s (o notebook está sem internet?).",
+  35: "erro no TLS (HTTPS): a conexão segura não foi negociada.",
+  60: "certificado HTTPS inválido. Se for em vários sites, confira o relógio da VM (date).",
+};
+
 P.registrar({
   id: "site",
   async montar(el) {
@@ -84,6 +111,45 @@ P.registrar({
       depois: async res => { mostrarPagina(res); await atualizarLog(); },
     });
 
+    // ------------------------------------------------ sites de fora da rede (NAT)
+    const livre = P.el("input", {size: 45, value: "portal.ufpel.edu.br", placeholder: "portal.ufpel.edu.br"});
+    const resultadoFora = P.el("div");
+    const saidaFora = P.saida();
+    const mostrarFora = res => {
+      const r = siteLerFora(res.linhas);
+      if (!r.status) {
+        const motivo = SITE_ERROS_CURL[res.codigo];
+        resultadoFora.replaceChildren(P.el("p", {class: "falha"},
+          "O cliente não recebeu resposta" + (motivo ? ": " + motivo : " (ver a saída abaixo).")));
+        return;
+      }
+      const codigo = +r.status.split(" ")[1];
+      const local = r.cabecalhos.find(([k]) => k.toLowerCase() === "location");
+      resultadoFora.replaceChildren(
+        P.tabela(["Passo", "Resultado"], [
+          ["1. DNS: o cliente pergunta ao gw (192.168.10.1), que repassa aos forwarders",
+           r.dns.length ? P.el("code", {}, r.dns.join(" → ")) : "(sem resposta do dig)"],
+          ["2. Conexão: o cliente abre TCP com o servidor; se ele é de fora, o pacote vai pelo gateway padrão (o gw)",
+           r.ip ? [P.el("code", {}, `${r.ip}, porta ${r.porta}`), " ",
+                   r.ip.startsWith("192.168.10.")
+                     ? P.el("span", {class: "dica"}, "dentro da rede da Cardeal: vai direto pela LAN, sem passar pelo NAT")
+                     : P.selo(true, "fora da rede da Cardeal: passou pelo NAT do gw")] : "?"],
+          ["3. HTTP: a resposta do site", [P.el("b", {}, r.status), " ",
+           P.selo(codigo < 400, "o site respondeu", "o site respondeu com erro")]],
+        ]),
+        codigo >= 300 && codigo < 400 && local
+          ? P.el("p", {class: "dica"}, `${codigo} = redirecionamento: o site manda pedir outro endereço (cabeçalho Location): `,
+              P.el("code", {}, local[1]), ". Mesmo assim, a resposta mostra que o caminho até a internet funcionou.")
+          : "",
+        P.el("details", {}, P.el("summary", {}, `Todos os cabeçalhos da resposta (${r.cabecalhos.length})`),
+          P.tabela(["Cabeçalho", "Valor"], r.cabecalhos.map(([k, v]) => [P.el("code", {}, k), v]))));
+    };
+    const botaoFora = P.botao("site", "fora", {
+      saida: saidaFora,
+      params: () => ({endereco: livre.value}),
+      depois: mostrarFora,
+    });
+
     // ------------------------------------------------ teste 12 do testar.sh
     const saida12 = P.saida();
     const conferencia = P.el("p");
@@ -110,6 +176,16 @@ P.registrar({
           "DNS no gw, conexão TCP na porta 80 do srv-app, GET / e a resposta."),
         P.el("div", {class: "campos"}, P.el("label", {}, "Endereço ", endereco), botaoPagina),
         resultado, saidaPagina),
+
+      P.secao("Sites de fora da rede (pelo NAT do gw)",
+        P.el("p", {class: "dica"}, "O cliente pede um site da internet, como um navegador faria. O pedido sai pelo gateway ",
+          "padrão (o gw, 192.168.10.1); no gw, o MASQUERADE troca o IP de origem do cliente pelo IP da WAN (10.0.2.15), e o ",
+          "NAT do VirtualBox leva o pacote até a internet pela placa do notebook. A resposta volta pelo mesmo caminho: ",
+          "o FORWARD do gw deixa entrar porque é resposta de uma conexão que o cliente abriu (conntrack). ",
+          "O painel mostra só os cabeçalhos da resposta; a página em si não é desenhada aqui."),
+        P.el("div", {class: "campos"}, P.el("label", {}, "Endereço ", livre), botaoFora,
+          P.el("span", {class: "dica"}, " Ex.: portal.ufpel.edu.br, https://example.com, www.google.com")),
+        resultadoFora, saidaFora),
 
       P.secao("VirtualHost por nome",
         P.el("p", {}, "Vários sites podem dividir o mesmo IP e a mesma porta 80. Para escolher qual responde, ",

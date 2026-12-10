@@ -3,8 +3,9 @@
 Configuração mostrada: web/etc/apache2/ (cardeal.conf e servername.conf) e a página
 web/var/www/cardeal/index.html, lidas do srv-app na hora, com os VirtualHosts ativos,
 o que está em sites-enabled e os últimos acessos do log do site.
-Botões: o cliente pede a página (curl, como no "Como testar" do web/README.md) e o
-teste 12 do relatorio/testar.sh, com o mesmo comando.
+Botões: o cliente pede a página (curl, como no "Como testar" do web/README.md), o
+teste 12 do relatorio/testar.sh, com o mesmo comando, e um site de fora da rede, digitado
+na tela, que o cliente alcança pelo NAT do gw (como o teste 6, que pede https://example.com).
 """
 
 import re
@@ -156,6 +157,33 @@ def _pedir_pagina(p):
     return [Comando("cliente", f"curl -sv --max-time 10 {q(p['endereco'])} 2>&1")]
 
 
+# Campo livre: http(s)://nome[:porta][/caminho]. Só esses caracteres, para o endereço não
+# virar outra coisa no curl (ex.: file://, ou {a,b} e [1-9], que o curl expande).
+URL_LIVRE = re.compile(r"https?://([A-Za-z0-9](?:[A-Za-z0-9.-]{0,250}[A-Za-z0-9])?)(?::\d{1,5})?"
+                       r"(?:/[A-Za-z0-9._~/%?=&+-]*)?")
+
+
+def _endereco_livre(valor):
+    """Validador do campo livre. Só o nome (www.ufpel.edu.br) vira https://www.ufpel.edu.br."""
+    valor = valor.strip()
+    if not re.match(r"https?://", valor):
+        valor = "https://" + valor
+    if len(valor) > 200 or not URL_LIVRE.fullmatch(valor):
+        raise ValueError("use um endereço como www.ufpel.edu.br ou https://www.ufpel.edu.br/")
+    return valor
+
+
+def _pedir_fora(p):
+    url = p["endereco"]
+    nome = URL_LIVRE.fullmatch(url).group(1)
+    # 1. O nome: o cliente pergunta ao DNS do gw, que repassa aos forwarders (teste 11).
+    # 2. A página: um GET normal, como o de um navegador, mas só com os cabeçalhos da resposta
+    #    (-D -) e sem o corpo (-o /dev/null); no fim, o IP de fora em que o cliente conectou.
+    fim = "(conectou em %{remote_ip}, porta %{remote_port})\\n"     # o \n o próprio curl troca
+    return [Comando("cliente", f"dig +short {q(nome)}"),
+            Comando("cliente", f"curl -s -o /dev/null -D - --max-time 10 -w {q(fim)} {q(url)}")]
+
+
 def _teste_12(_):
     # O mesmo comando do teste 12 (http) do relatorio/testar.sh, rodado no cliente.
     return [Comando("cliente", "curl -sv --max-time 10 http://www.cardeal.local/ 2>&1 | head -40")]
@@ -167,4 +195,7 @@ ACOES = {
                              "e a página recebida."),
     "teste12": Acao("Rodar o teste 12 (http)", _teste_12,
                     descricao="O mesmo comando do testar.sh; o esperado é \"< HTTP/1.1 200 OK\"."),
+    "fora": Acao("Pedir pelo NAT", _pedir_fora, {"endereco": _endereco_livre},
+                 descricao="O cliente resolve o nome no DNS do gw e pede a página com o curl; "
+                           "o pedido sai para a internet pelo NAT do gw."),
 }
