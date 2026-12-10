@@ -1,0 +1,17 @@
+# /etc/systemd/system/cardeal-painel.service — painel da apresentação, no gw (TCP 8080).
+# Instalado pelo painel/setup.sh. Ver: systemctl status cardeal-painel · journalctl -u cardeal-painel
+
+[Unit]
+Description=Painel da rede da Cardeal (apresentação)
+After=network-online.target named.service isc-dhcp-server.service
+Wants=network-online.target
+
+[Service]
+# Roda como root: lê o arquivo de leases do DHCP e usa a chave SSH do painel em /root/.ssh.
+ExecStart=/usr/bin/python3 /opt/cardeal-painel/painel.py --porta 8080
+WorkingDirectory=/opt/cardeal-painel
+Restart=on-failure
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

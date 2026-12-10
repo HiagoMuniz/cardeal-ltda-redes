@@ -1,0 +1,35 @@
+/* painel/static/painel.css — aparência simples: fundo branco, tabelas e botões comuns. */
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; color: #222; background: #fff; }
+header { padding: 10px 24px 0; border-bottom: 1px solid #bbb; background: #f4f4f4; }
+.marca { margin: 0; font-size: 19px; font-weight: bold; }
+.sub { margin: 2px 0 8px; color: #555; font-size: 13px; }
+nav a { display: inline-block; padding: 6px 14px; color: #0645ad; text-decoration: none;
+        border: 1px solid transparent; border-bottom: none; margin-bottom: -1px; }
+nav a:hover { text-decoration: underline; }
+nav a.ativa { background: #fff; border-color: #bbb; color: #222; font-weight: bold; text-decoration: none; }
+main { padding: 4px 24px 40px; max-width: 1150px; }
+h1 { font-size: 20px; margin: 16px 0 8px; }
+h1 .recarregar { margin-left: 14px; vertical-align: middle; font-size: 14px; font-weight: normal; }
+h2 { font-size: 16px; margin: 22px 0 8px; padding-bottom: 3px; border-bottom: 1px solid #ddd; }
+table { border-collapse: collapse; margin: 6px 0 10px; }
+th, td { border: 1px solid #c8c8c8; padding: 4px 10px; text-align: left; vertical-align: top; }
+th { background: #eee; }
+button { font: inherit; padding: 3px 12px; cursor: pointer; }
+button:disabled { cursor: wait; }
+input, select, textarea { font: inherit; padding: 2px 4px; }
+label { margin-right: 12px; }
+code, pre { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; }
+pre { background: #f7f7f7; border: 1px solid #ddd; padding: 8px 10px; margin: 6px 0;
+      white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto; }
+pre.terminal { background: #fcfcfc; }
+pre .cmd { color: #0b4f9c; font-weight: bold; }
+pre .aviso { color: #8a5a00; font-style: italic; }
+.ok { color: #1a7f37; font-weight: bold; }
+.falha { color: #c62828; font-weight: bold; }
+.dica { color: #555; font-size: 13px; }
+.status { margin: 2px 0 10px; }
+.acao { margin: 8px 0; }
+.arquivo { margin: 6px 0; }
+.campos { margin: 6px 0; }
+img.diagrama { width: 100%; max-width: 760px; border: 1px solid #ddd; }
+td code { white-space: nowrap; }
