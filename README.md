@@ -4,7 +4,7 @@ Trabalho de Redes de Computadores (CC/EC, CDTec, UFPel) · **Inácio Teixeira** 
 
 Rede interna da empresa fictícia Cardeal Ltda. em 4 VMs Debian 12: DHCP, DNS, gateway com NAT e firewall, site, compartilhamento de arquivos e e-mail. Toda a configuração é feita por scripts versionados.
 
-> **Sobre este repositório:** é a versão organizada para a entrega, só com os arquivos que fazem parte do trabalho (scripts, configurações, capturas e relatório). Durante o desenvolvimento, a dupla usou outro repositório, de trabalho, onde ficaram também a montagem do laboratório, as anotações do dia a dia e a revisão cruzada de cada serviço. O que ficou pronto lá foi trazido para cá, e por isso o histórico deste repositório começa em 29/11/2026.
+> **Sobre este repositório:** é a versão organizada para a entrega, só com os arquivos que fazem parte do trabalho (scripts, configurações, capturas e relatório). Durante o desenvolvimento, a dupla usou outro repositório, de trabalho, onde ficaram também a montagem do laboratório, as anotações do dia a dia e a revisão cruzada de cada serviço. O que ficou pronto lá foi trazido para cá, e por isso o histórico deste repositório começa em 29/11/2026. Depois da entrega, para a apresentação, entraram também um painel web (`painel/`) e o script que atualiza as VMs a partir deste repositório (`lab/`).
 
 ## Arquitetura
 
@@ -47,6 +47,8 @@ Todos sobre IPv4; no enlace, Ethernet com ARP.
 | [`wireshark/`](wireshark/README.md) | As 4 capturas `.pcapng` e o script de captura | `cliente` |
 | [`topologia/`](topologia/README.md) | Diagrama da rede | — |
 | [`relatorio/`](relatorio/README.md) | Relatório (LaTeX), testes e evidências | — |
+| [`painel/`](painel/README.md) | Painel web da apresentação: os serviços, as configurações explicadas e os testes em botões (depois da entrega) | `gw` |
+| [`lab/`](lab/README.md) | `atualizar-lab.sh`: leva este repositório para as VMs, roda os `setup.sh` e instala o painel (depois da entrega) | PC |
 
 ## Como usar
 
@@ -61,6 +63,15 @@ Na VM 4, instalar as ferramentas de teste e captura e rodar o checklist:
 sudo apt install dnsutils curl swaks smbclient netcat-openbsd tshark traceroute
 cd relatorio && bash testar.sh
 ```
+
+## Painel da apresentação
+
+No PC (no Windows, no Git Bash), com as 4 VMs ligadas no VirtualBox, o `gw` primeiro:
+```bash
+git pull
+bash lab/atualizar-lab.sh   # copia o repositório para as VMs, roda os setup.sh, instala o painel e roda os 18 testes
+```
+Depois, abrir `http://localhost:8080`. Detalhes em [`lab/`](lab/README.md) e [`painel/`](painel/README.md).
 
 ## Decisões
 
