@@ -36,7 +36,7 @@
         s.linha_subnet ? `, dentro do bloco subnet que começa na linha ${s.linha_subnet}:` : "."),
       s.trecho ? P.pre(s.trecho) : null,
       P.el("p", {class: "dica"},
-        "De .1 a .99 fica de fora: são os IPs fixos dos servidores (.1 gw, .2 srv-app, .3 srv-mail). " +
+        "De .1 a .99 fica de fora, e é ali que estão os IPs fixos dos servidores (.1 gw, .2 srv-app, .3 srv-mail). " +
         "Assim o DHCP nunca entrega a um funcionário o IP de um servidor."));
   }
 
